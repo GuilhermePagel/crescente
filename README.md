@@ -1,0 +1,253 @@
+# Minhas Finanças
+
+**Versão atual: Beta 0.2** · [Histórico de versões](#histórico-de-versões)
+
+Controle financeiro pessoal que roda no navegador do celular, feito para iPhone mas compatível com qualquer navegador moderno. É um único arquivo HTML, sem servidor, sem cadastro e sem anúncios.
+
+> **Privacidade:** todos os seus dados ficam **somente no seu aparelho** (armazenamento local do navegador). Nada é enviado para servidor nenhum, nem para este repositório. Faturas, extratos e prints importados são lidos no próprio aparelho.
+
+---
+
+## Sumário
+
+- [Funcionalidades](#funcionalidades)
+- [Instalação no iPhone](#instalação-no-iphone)
+- [Primeiros passos](#primeiros-passos)
+- [Como usar cada tela](#como-usar-cada-tela)
+- [Importar faturas e extratos](#importar-faturas-e-extratos)
+- [Atalho do iPhone (Siri)](#atalho-do-iphone-siri)
+- [Backup](#backup)
+- [Limitações conhecidas](#limitações-conhecidas)
+- [Arquivos do repositório](#arquivos-do-repositório)
+- [Como publicar uma nova versão](#como-publicar-uma-nova-versão)
+- [Histórico de versões](#histórico-de-versões)
+
+---
+
+## Funcionalidades
+
+- **Resumo do mês:** quanto você gastou, quanto ainda pode gastar (no total e por dia) e cada categoria em relação ao teto definido.
+- **Cartões, contas e vales:** cadastre quantos quiser, com nome livre: cartão de crédito (com dia de vencimento), conta corrente (com saldo), vale-alimentação/refeição (com crédito mensal) e dinheiro.
+- **Lançamentos:** manual (gasto ou entrada, à vista ou parcelado), por arquivo CSV/OFX ou por leitura de prints.
+- **Observação em cada lançamento:** registre o que foi de fato a compra quando a fatura mostra nomes genéricos ("AMAZON MARKETPLACE", "MERCADOLIVRE"…).
+- **A receber:** controle de compras feitas no seu cartão para outras pessoas, parcela por parcela, com mensagem de cobrança pronta para copiar.
+- **Metas:** valor alvo, prazo e quanto já foi guardado.
+- **Plano:** projeção mês a mês do que entra, do que sai e de como fica a reserva.
+- **Atalho do iPhone:** registre um gasto pela Siri ou automaticamente após um pagamento com Apple Pay.
+- **Modo claro e escuro** automáticos, de acordo com o aparelho.
+
+---
+
+## Instalação no iPhone
+
+1. Abra o endereço do app no **Safari**.
+2. Toque em **Compartilhar (□↑) → Adicionar à Tela de Início**. Você pode dar o nome que quiser ao ícone.
+3. Se aparecer a opção **"Abrir como app web"**, **desative-a**. Assim o ícone e o Atalho do iPhone usam o mesmo armazenamento e os gastos lançados pelo Atalho aparecem no app.
+
+No Android ou no computador, basta abrir o endereço no navegador (Chrome, Edge, Firefox).
+
+> Os dados ficam no navegador em que você usa o app. Se trocar de navegador ou de aparelho, use o [backup](#backup) para levar os dados.
+
+---
+
+## Primeiros passos
+
+1. Toque em **⚙︎ (Ajustes)** → **Cartões e contas** e cadastre cada um:
+
+   | Tipo | Campo extra | Para que serve |
+   |---|---|---|
+   | Cartão | Dia de vencimento | Aparece no resumo do mês |
+   | Conta | Saldo atual | É atualizado ao importar um OFX ou um print que mostre o saldo |
+   | Vale (VA/VR) | Crédito por mês | Mostra quanto ainda está disponível no mês |
+   | Dinheiro | — | — |
+
+   Cada cartão ou conta recebe um **código** (ex.: `nubank`), usado no Atalho do iPhone.
+
+2. Ainda em Ajustes, informe a **renda prevista** por mês, a **reserva livre** atual e os **tetos de gasto** das categorias que quiser acompanhar. Teto 0 = categoria não acompanhada.
+3. Importe suas faturas ou comece a lançar os gastos.
+
+Todas as alterações em Ajustes são salvas na hora.
+
+---
+
+## Como usar cada tela
+
+### Mês
+- Use **‹ ›** para navegar entre os meses.
+- **Gasto no mês:** soma dos gastos, sem contar vale-alimentação, reembolsos ("Para outros") e pagamentos de fatura.
+- **Livre para gastar:** soma dos tetos das categorias menos o que já foi gasto nelas. No mês atual mostra também o valor por dia até o fim do mês.
+- **Cartões e contas:** gasto de cada cartão no mês, saldo das contas e disponível dos vales.
+- **Lançamentos:** toque em **✎** para escrever ou alterar a observação, ou em **×** para apagar.
+
+### Lançar
+Três modos no topo da tela:
+- **Manual:** escolha *Gasto* ou *Entrada*, informe valor, descrição, **observação** (opcional), categoria, cartão/conta, parcelas e data. Compras parceladas entram automaticamente no Plano.
+- **Arquivo:** importa CSV ou OFX ([detalhes](#importar-faturas-e-extratos)).
+- **Print:** lê prints da fatura ou do extrato ([detalhes](#importar-faturas-e-extratos)).
+
+### A receber
+Para compras feitas no seu cartão que outra pessoa vai te pagar:
+- Cadastre quem paga, o que foi, o valor total, o número de parcelas e o mês da primeira cobrança.
+- Toque em uma parcela para marcá-la como **recebida** (fica verde).
+- **Copiar mensagem de cobrança** monta o texto com tudo que está pendente até o mês atual, pronto para colar no WhatsApp.
+- Dica: lance a compra original na categoria **"Para outros (reembolso)"**, assim ela não conta como gasto seu.
+
+### Metas
+Crie metas com valor e prazo. Use **+ Guardar** quando separar dinheiro para ela e **− Usar** quando gastar.
+
+### Plano
+Projeção dos próximos meses: renda prevista + valores a receber − compromissos (parcelas e lançamentos futuros). Toque em um mês para ver o detalhe e acompanhe a **reserva livre** no fim de cada mês.
+
+### Ajustes (⚙︎)
+Cartões e contas, valores base, tetos por categoria, backup, link para o Atalho e apagar todos os dados. A versão do app aparece no fim da tela.
+
+---
+
+## Importar faturas e extratos
+
+### Arquivo CSV ou OFX
+**Lançar → Arquivo** → escolha o cartão ou conta → escolha o arquivo.
+
+- **CSV:** funciona com os formatos mais comuns de bancos brasileiros (ex.: Nubank, C6, Inter, Itaú), desde que tenham colunas de data, descrição e valor.
+- **OFX:** formato bancário padrão. Em contas, o saldo do extrato também é importado.
+- Alguns bancos enviam o CSV dentro de um `.zip` com senha: extraia o arquivo antes de importar.
+
+### Prints (leitura de imagem)
+**Lançar → Print** → escolha o cartão ou conta → selecione um ou mais prints.
+
+- O texto é reconhecido **no próprio aparelho** com a biblioteca de código aberto [Tesseract.js](https://github.com/naptha/tesseract.js). A imagem não é enviada a ninguém.
+- Na primeira vez o leitor baixa cerca de 15 MB (é preciso internet só nesse momento). Cada print leva alguns segundos.
+- Prints que se sobrepõem não geram lançamentos repetidos.
+- Em prints de **conta**, o app procura a palavra "Saldo" para atualizar o saldo. Valores com "−" viram saída e com "+" viram entrada.
+- **Dica:** use prints da lista de lançamentos, sem zoom, um após o outro, rolando a tela.
+
+### Tela de conferência
+Antes de qualquer importação aparece a lista do que foi encontrado. Em cada item dá para corrigir descrição, **observação**, valor, data, categoria e gasto/entrada, ou desmarcar o que não quiser importar.
+
+- Itens que **já existem** e **pagamentos de fatura** vêm desmarcados. Assim é seguro importar a mesma fatura de novo.
+- Itens marcados com **"confira a data"** tiveram a data mal reconhecida no print.
+- A categoria é sugerida pelo nome do estabelecimento, e corrigida por você quando precisar.
+
+---
+
+## Atalho do iPhone (Siri)
+
+O app aceita um link que registra o gasto na hora:
+
+```
+https://SEU-ENDERECO/?add=1&v=VALOR&d=DESCRIÇÃO&c=CATEGORIA&p=CONTA&o=OBSERVAÇÃO
+```
+
+| Parâmetro | Obrigatório | Exemplo |
+|---|---|---|
+| `v` valor | sim | `32,50` |
+| `d` descrição | não | `Almoço` |
+| `c` categoria | não | `restaurante` |
+| `p` código do cartão/conta | não | `nubank` |
+| `o` observação | não | `Almoço com a equipe` |
+| `n` parcelas | não | `3` |
+| `t` tipo | não | `entrada` |
+
+Os códigos de categorias e contas aparecem em **⚙︎ → Link para o Atalho do iPhone**.
+
+**Montando o atalho** (app Atalhos → **+**):
+1. **Pedir Entrada** (Número): `Quanto?`
+2. **Pedir Entrada** (Texto): `Com o quê?` → **Codificar URL**
+3. *(opcional)* **Pedir Entrada** (Texto): `O que foi?` → **Codificar URL**
+4. **Lista** com os códigos das categorias → **Escolher da Lista**
+5. **Lista** com os códigos dos cartões/contas → **Escolher da Lista**
+6. **URL** montada com as variáveis acima → **Abrir URLs**
+
+Dê o nome **Registrar gasto** para usar com *"E aí Siri, registrar gasto"*.
+
+**Automação opcional:** Atalhos → Automação → **+** → **Transação** (Carteira) → escolha os cartões → **Executar Imediatamente** → *Executar Atalho: Registrar gasto*.
+
+---
+
+## Backup
+
+- **⚙︎ → Exportar backup** gera um arquivo `.json` com todos os seus dados. Salve no iCloud Drive, Google Drive ou similar **toda semana**.
+- **⚙︎ → Importar backup** restaura um backup e **substitui** os dados atuais do aparelho.
+- Os dados podem ser apagados pelo próprio navegador (limpeza de dados de sites, troca de aparelho, ou muitos dias sem abrir o app no Safari). O backup é a única forma de recuperá-los.
+
+---
+
+## Limitações conhecidas
+
+- Os dados existem em **um navegador de um aparelho** por vez. Não há sincronização automática entre aparelhos.
+- A leitura de prints pode errar nomes, datas ou valores: sempre revise na tela de conferência.
+- Não há bloqueio por senha dentro do app. Use o código e o Face ID do próprio aparelho.
+- Formatos de CSV muito diferentes do padrão (colunas sem data, descrição ou valor) podem não ser reconhecidos.
+
+---
+
+## Arquivos do repositório
+
+| Arquivo | Para quê |
+|---|---|
+| `index.html` | O app completo (interface, lógica e estilos) |
+| `icon-180.png` | Ícone da tela de início do iPhone |
+| `favicon-32.png` | Ícone da aba do navegador |
+| `README.md` | Este documento |
+
+> **Nunca envie para o repositório** arquivos de backup (`.json`), faturas, extratos ou prints. O repositório é público, e o app foi feito para que nenhum dado pessoal precise estar nele.
+
+---
+
+## Como publicar uma nova versão
+
+1. Faça as alterações no `index.html`.
+2. Atualize a constante de versão no início do script do `index.html`:
+   ```js
+   const VERSAO = 'Beta 0.3';
+   ```
+3. Acrescente a nova versão no topo do [Histórico de versões](#histórico-de-versões) abaixo, com data e mudanças. Atualize também a linha "Versão atual" no início deste README.
+4. No GitHub, envie os arquivos alterados (**Add file → Upload files**) e use a versão como mensagem do commit, por exemplo: `Beta 0.3 – importação de PDF`.
+5. *(opcional)* Em **Releases → Draft a new release**, crie uma tag `v0.3-beta` com o mesmo texto do histórico.
+6. O GitHub Pages atualiza o site em 1 a 2 minutos. No iPhone, feche e reabra o app. **Os dados salvos no aparelho não são afetados.**
+
+**Numeração:** `Beta 0.x` enquanto o app estiver em testes. Aumente o número a cada publicação (0.2 → 0.3). Correções pequenas podem usar um terceiro número (0.2.1). A versão 1.0 marca o primeiro uso considerado estável.
+
+**Modelo de entrada no histórico:**
+```markdown
+### Beta 0.3 — AAAA-MM-DD
+**Novo**
+- …
+**Melhorado**
+- …
+**Corrigido**
+- …
+```
+
+---
+
+## Histórico de versões
+
+### Beta 0.2 — 2026-11-26
+**Novo**
+- Cadastro livre de **cartões, contas e vales**, com nome, tipo, dia de vencimento (cartão), saldo (conta) e crédito mensal (vale). Resumo de cada um na tela do mês.
+- **Importação de faturas e extratos** em CSV (formatos comuns de bancos brasileiros) e OFX, com tela de conferência, detecção de lançamentos repetidos e de pagamentos de fatura.
+- **Leitura de prints** da fatura ou do extrato, feita no próprio aparelho, com detecção de parcelas, saldo e datas duvidosas.
+- **Campo de observação** em cada lançamento (manual, importação, edição pelo ✎ e Atalho, parâmetro `o`).
+- Lançamentos do tipo **entrada** (salário, Pix recebido etc.) e novas categorias: Transporte, Transferência/pagamento de fatura e Renda/entradas.
+- Categorização automática pelo nome do estabelecimento.
+- Novo **ícone** do app (lua crescente) e favicon.
+- Versão do app exibida em Ajustes.
+
+**Melhorado**
+- Tela inicial com orientação "Comece por aqui" para quem abre o app pela primeira vez.
+- Alterações em Ajustes salvas na hora, sem botão de salvar.
+- Backups da versão 0.1 são convertidos automaticamente ao importar.
+
+**Privacidade**
+- Nenhum dado pessoal no código publicado: valores padrão zerados e exemplos genéricos.
+
+### Beta 0.1 — 2026-11-26
+**Primeira versão**
+- Telas Mês, Lançar, A receber, Metas, Plano e Ajustes.
+- Tetos por categoria, "livre para gastar" e saldo do vale-alimentação.
+- Contas a receber por parcela com mensagem de cobrança.
+- Metas com valor guardado e prazo.
+- Projeção mensal com reserva livre.
+- Registro de gastos pelo Atalho do iPhone via link.
+- Backup e restauração em arquivo `.json`.
