@@ -1,6 +1,6 @@
 # Minhas Finanças
 
-**Versão atual: Beta 0.2** · [Histórico de versões](#histórico-de-versões)
+**Versão atual: Beta 0.3** · [Histórico de versões](#histórico-de-versões) · [Guia dos Atalhos do iPhone](ATALHOS.md)
 
 Controle financeiro pessoal que roda no navegador do celular, feito para iPhone mas compatível com qualquer navegador moderno. É um único arquivo HTML, sem servidor, sem cadastro e sem anúncios.
 
@@ -27,7 +27,8 @@ Controle financeiro pessoal que roda no navegador do celular, feito para iPhone 
 ## Funcionalidades
 
 - **Resumo do mês:** quanto você gastou, quanto ainda pode gastar (no total e por dia) e cada categoria em relação ao teto definido.
-- **Cartões, contas e vales:** cadastre quantos quiser, com nome livre: cartão de crédito (com dia de vencimento), conta corrente (com saldo), vale-alimentação/refeição (com crédito mensal) e dinheiro.
+- **Cartões, contas, investimentos e vales:** cadastre quantos quiser, com nome livre: cartão de crédito (vencimento, fechamento e limite), conta corrente (com saldo), investimento, carteira cripto (ex.: Binance), vale-alimentação/refeição (com crédito mensal) e dinheiro.
+- **Onde está seu dinheiro:** quanto está no crédito, em contas, investido e nos vales, e o líquido estimado. Investimentos mostram um valor estimado pelo aplicado (sem rendimento nem cotação).
 - **Lançamentos:** manual (gasto ou entrada, à vista ou parcelado), por arquivo CSV/OFX ou por leitura de prints.
 - **Observação em cada lançamento:** registre o que foi de fato a compra quando a fatura mostra nomes genéricos ("AMAZON MARKETPLACE", "MERCADOLIVRE"…).
 - **A receber:** controle de compras feitas no seu cartão para outras pessoas, parcela por parcela, com mensagem de cobrança pronta para copiar.
@@ -85,8 +86,9 @@ Três modos no topo da tela:
 - **Arquivo:** importa CSV ou OFX ([detalhes](#importar-faturas-e-extratos)).
 - **Print:** lê prints da fatura ou do extrato ([detalhes](#importar-faturas-e-extratos)).
 
-### A receber
-Para compras feitas no seu cartão que outra pessoa vai te pagar:
+### A receber (seção dentro do Mês)
+Toque em **A receber** na aba Mês para abrir ou fechar. Para compras feitas no seu cartão que outra pessoa vai te pagar:
+- **+ Nova conta a receber** abre a tela de cadastro.
 - Cadastre quem paga, o que foi, o valor total, o número de parcelas e o mês da primeira cobrança.
 - Toque em uma parcela para marcá-la como **recebida** (fica verde).
 - **Copiar mensagem de cobrança** monta o texto com tudo que está pendente até o mês atual, pronto para colar no WhatsApp.
@@ -132,35 +134,17 @@ Antes de qualquer importação aparece a lista do que foi encontrado. Em cada it
 
 ## Atalho do iPhone (Siri)
 
-O app aceita um link que registra o gasto na hora:
+O app aceita um link que registra o gasto na hora, usado pelos Atalhos do iPhone:
 
 ```
 https://SEU-ENDERECO/?add=1&v=VALOR&d=DESCRIÇÃO&c=CATEGORIA&p=CONTA&o=OBSERVAÇÃO
 ```
 
-| Parâmetro | Obrigatório | Exemplo |
-|---|---|---|
-| `v` valor | sim | `32,50` |
-| `d` descrição | não | `Almoço` |
-| `c` categoria | não | `restaurante` |
-| `p` código do cartão/conta | não | `nubank` |
-| `o` observação | não | `Almoço com a equipe` |
-| `n` parcelas | não | `3` |
-| `t` tipo | não | `entrada` |
+Com ele dá para lançar gastos pela Siri, por um botão na tela inicial, pelo widget, pelo Botão de Ação, ou **automaticamente ao pagar com o iPhone** (automação da Wallet, com lançamentos "a confirmar").
 
-Os códigos de categorias e contas aparecem em **⚙︎ → Link para o Atalho do iPhone**.
+**Passo a passo completo, com todos os parâmetros e solução de problemas: [ATALHOS.md](ATALHOS.md).**
 
-**Montando o atalho** (app Atalhos → **+**):
-1. **Pedir Entrada** (Número): `Quanto?`
-2. **Pedir Entrada** (Texto): `Com o quê?` → **Codificar URL**
-3. *(opcional)* **Pedir Entrada** (Texto): `O que foi?` → **Codificar URL**
-4. **Lista** com os códigos das categorias → **Escolher da Lista**
-5. **Lista** com os códigos dos cartões/contas → **Escolher da Lista**
-6. **URL** montada com as variáveis acima → **Abrir URLs**
-
-Dê o nome **Registrar gasto** para usar com *"E aí Siri, registrar gasto"*.
-
-**Automação opcional:** Atalhos → Automação → **+** → **Transação** (Carteira) → escolha os cartões → **Executar Imediatamente** → *Executar Atalho: Registrar gasto*.
+Os códigos de categorias, cartões, contas e investimentos aparecem no app em **Ajustes → Link para o Atalho do iPhone**.
 
 ---
 
@@ -189,6 +173,7 @@ Dê o nome **Registrar gasto** para usar com *"E aí Siri, registrar gasto"*.
 | `icon-180.png` | Ícone da tela de início do iPhone |
 | `favicon-32.png` | Ícone da aba do navegador |
 | `README.md` | Este documento |
+| `ATALHOS.md` | Passo a passo dos Atalhos do iPhone, para os usuários |
 
 > **Nunca envie para o repositório** arquivos de backup (`.json`), faturas, extratos ou prints. O repositório é público, e o app foi feito para que nenhum dado pessoal precise estar nele.
 
@@ -199,18 +184,18 @@ Dê o nome **Registrar gasto** para usar com *"E aí Siri, registrar gasto"*.
 1. Faça as alterações no `index.html`.
 2. Atualize a constante de versão no início do script do `index.html`:
    ```js
-   const VERSAO = 'Beta 0.3';
+   const VERSAO = 'Beta 0.4';
    ```
-3. Acrescente a nova versão no topo do [Histórico de versões](#histórico-de-versões) abaixo, com data e mudanças. Atualize também a linha "Versão atual" no início deste README.
-4. No GitHub, envie os arquivos alterados (**Add file → Upload files**) e use a versão como mensagem do commit, por exemplo: `Beta 0.3 – importação de PDF`.
-5. *(opcional)* Em **Releases → Draft a new release**, crie uma tag `v0.3-beta` com o mesmo texto do histórico.
+3. Acrescente a nova versão no topo do [Histórico de versões](#histórico-de-versões) abaixo, com data e mudanças. Atualize também a linha "Versão atual" no início deste README. Enquanto a versão estiver sendo montada, mantenha "(em preparação)" no título e troque pela data no dia da publicação.
+4. No GitHub, envie os arquivos alterados (**Add file → Upload files**) e use a versão como mensagem do commit, por exemplo: `Beta 0.4 – importação de PDF`.
+5. *(opcional)* Em **Releases → Draft a new release**, crie uma tag `v0.4-beta` com o mesmo texto do histórico.
 6. O GitHub Pages atualiza o site em 1 a 2 minutos. No iPhone, feche e reabra o app. **Os dados salvos no aparelho não são afetados.**
 
 **Numeração:** `Beta 0.x` enquanto o app estiver em testes. Aumente o número a cada publicação (0.2 → 0.3). Correções pequenas podem usar um terceiro número (0.2.1). A versão 1.0 marca o primeiro uso considerado estável.
 
 **Modelo de entrada no histórico:**
 ```markdown
-### Beta 0.3 — AAAA-MM-DD
+### Beta 0.4 — AAAA-MM-DD
 **Novo**
 - …
 **Melhorado**
@@ -222,6 +207,29 @@ Dê o nome **Registrar gasto** para usar com *"E aí Siri, registrar gasto"*.
 ---
 
 ## Histórico de versões
+
+### Beta 0.3 — 2026-11-27
+**Novo**
+- **Onde está seu dinheiro**, no topo do Mês e da Carteira: total no crédito (faturas abertas e parcelas a vencer de todos os cartões), em contas correntes, investido, disponível nos vales e o líquido estimado.
+- Aba **Carteira**: cartões de crédito separados de contas, investimentos e vales, com fatura aberta pelo dia de fechamento, limite disponível e parcelas a vencer.
+- **Tudo no crédito**: lista completa de cada fatura aberta e das parcelas que ainda vão vencer, inclusive as que vieram de faturas importadas ("3/10" = faltam 7).
+- Novos tipos de conta: **Investimento** e **Carteira cripto** (ex.: Binance), com valor **estimado** pelo que foi aplicado e resgatado (sem rendimento, juros nem cotação) e botões **Aplicar**, **Resgatar** e **Valor atual**.
+- Movimentações de **aplicação** e **resgate**, que não contam como gasto, com indicação do investimento de destino (manual, edição, importação e parâmetro `i` do Atalho).
+- **Saldo estimado das contas correntes**: saldo informado + entradas e saídas lançadas depois.
+- **Automação da Wallet** (parâmetro `w=1`): compras por aproximação entram **"a confirmar"** e se confirmam sozinhas ao importar a fatura ou o extrato; tentativas repetidas em poucos minutos viram um lançamento só.
+- Botão **"Banco com cartão e conta"** em Ajustes e novos campos por cartão: fechamento, limite e "nome na Wallet".
+- **Gráfico dos últimos 6 meses**, **busca** nos lançamentos e **edição completa** de lançamento.
+- **Backup por texto** (copiar e colar) e aviso quando o último backup tem mais de 7 dias.
+- Tela **Ajuda e novidades** e o guia **[ATALHOS.md](ATALHOS.md)**.
+
+**Melhorado**
+- **A receber** virou uma seção recolhível dentro do **Mês**; o botão "Nova conta a receber" abre a tela de cadastro.
+- **Identidade visual Master Djinn**: cores noite, ouro, fumaça e brasa; fontes Bungee e Montserrat; ícones de traço no lugar de emoji; tema claro em tons de areia; novo **ícone** do app (lua crescente) e favicon.
+- Importação de contas e vales reconhece compra no débito, boleto, Pix enviado e recebido, crédito em conta, estorno, rendimento, aplicação, resgate e transferência entre contas próprias.
+- O app **aprende a categoria** que você corrige e usa nos próximos lançamentos com a mesma descrição.
+- Leitura de prints: pega o estabelecimento abaixo de títulos genéricos ("Compra"), entende "Hoje" e "Ontem", lê "Parcelas: N" dos apps de vale e corrige "R$" lido como "RS".
+- Na conferência da importação dá para trocar a conta de destino; o app avisa quando o arquivo parece ser de outro tipo (cartão × conta).
+- Caixas de confirmação próprias do app, no lugar das janelas do navegador.
 
 ### Beta 0.2 — 2026-11-26
 **Novo**

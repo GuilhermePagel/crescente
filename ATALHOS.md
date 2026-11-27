@@ -1,0 +1,196 @@
+# Atalhos do iPhone para o Minhas Finanças
+
+Guia passo a passo para lançar gastos **sem abrir o app**: pela Siri, por um botão na tela inicial ou automaticamente quando você paga com o iPhone (Apple Pay).
+
+> Funciona em iPhones com **iOS 17 ou mais recente**. Os nomes das ações estão como aparecem no iPhone em português. Em outras versões do iOS eles podem mudar um pouco.
+
+---
+
+## Sumário
+
+1. [Antes de começar](#1-antes-de-começar)
+2. [Atalho 1: Lançar gasto](#2-atalho-1-lançar-gasto)
+3. [Atalho 2: Lançar sozinho ao pagar com o iPhone (Wallet)](#3-atalho-2-lançar-sozinho-ao-pagar-com-o-iphone-wallet)
+4. [Atalho 3: Aplicar ou resgatar investimento (opcional)](#4-atalho-3-aplicar-ou-resgatar-investimento-opcional)
+5. [Formas rápidas de usar os atalhos](#5-formas-rápidas-de-usar-os-atalhos)
+6. [Referência: parâmetros do link](#6-referência-parâmetros-do-link)
+7. [Problemas comuns](#7-problemas-comuns)
+
+---
+
+## 1. Antes de começar
+
+**1.1. Instale o app na tela de início**
+1. Abra o endereço do app no **Safari**.
+2. Toque em **Compartilhar** (quadrado com seta para cima) → **Adicionar à Tela de Início**.
+3. Se aparecer a opção **"Abrir como app web"**, **desative-a**.
+
+> **Por que desativar?** Com a opção ativada, o iPhone guarda os dados do ícone num lugar separado do Safari. Os atalhos abrem o app pelo Safari, então os gastos lançados por eles não apareceriam no ícone.
+
+**1.2. Anote o endereço do app**
+É o endereço que você abriu no Safari, por exemplo:
+```
+https://SEU-USUARIO.github.io/financas/
+```
+Neste guia ele aparece como **ENDEREÇO**.
+
+**1.3. Anote os códigos das suas contas**
+No app, toque em **Ajustes** → seção **Link para o Atalho do iPhone**. Lá aparecem:
+- os **códigos das categorias** (ex.: `restaurante`, `mercado`, `combustivel`);
+- os **códigos de cada cartão e conta** (ex.: `nubankcredito`, `c6`, `va`).
+
+Você vai usar esses códigos nos atalhos.
+
+---
+
+## 2. Atalho 1: Lançar gasto
+
+Pergunta o valor, a descrição, a categoria e o cartão, e salva o gasto no app.
+
+**Montando o atalho**
+1. Abra o app **Atalhos** → toque em **+** (canto superior direito).
+2. Toque no nome no topo e renomeie para **Lançar gasto**.
+3. Adicione as ações abaixo, **nesta ordem** (use a busca "Buscar ações"):
+
+| # | Ação | Como configurar |
+|---|---|---|
+| 1 | **Pedir Entrada** | Tipo: **Número** · Pergunta: `Valor` |
+| 2 | **Pedir Entrada** | Tipo: **Texto** · Pergunta: `Descrição` |
+| 3 | **Codificar URL** | Entrada: a **Entrada Fornecida** do passo 2 |
+| 4 | **Escolher do Menu** | Pergunta: `Categoria`. Crie uma opção para cada categoria que você usa e escreva o **código** como nome (ex.: `restaurante`, `mercado`, `combustivel`, `saude`, `lazer`, `compras`, `outros`) |
+| 5 | **Escolher do Menu** | Pergunta: `Cartão ou conta`. Uma opção para cada **código** de cartão/conta (ex.: `nubankcredito`, `c6`, `va`) |
+| 6 | **URL** | Veja o texto abaixo |
+| 7 | **Abrir URLs** | Entrada: o **URL** do passo 6 |
+
+**Texto da ação URL (passo 6)**
+```
+ENDEREÇO?add=1&v=[Valor]&d=[URL Codificada]&c=[Categoria]&p=[Cartão]
+```
+Troque cada parte entre colchetes por uma **variável**: toque e segure no lugar → **Inserir Variável** (ou use a barra de variáveis acima do teclado):
+- `[Valor]` → **Entrada Fornecida** (do passo 1)
+- `[URL Codificada]` → **Texto Codificado em URL** (do passo 3)
+- `[Categoria]` → **Item do Menu** escolhido no passo 4
+- `[Cartão]` → **Item do Menu** escolhido no passo 5
+
+> **Dica sobre o "Escolher do Menu":** ele cria um bloco para cada opção. O jeito mais simples é usar a ação **Escolher da Lista** no lugar: adicione antes uma ação **Lista** com os códigos e, depois, **Escolher da Lista**. Aí a variável fica sendo **Item Escolhido**.
+
+**Opcional: observação**
+Para anotar o que foi de fato a compra (ex.: "fone de ouvido"), adicione depois do passo 3:
+- **Pedir Entrada** (Texto) `O que foi? (opcional)` → **Codificar URL**
+
+E acrescente ao fim da URL: `&o=[URL Codificada]` (a do último Codificar URL).
+
+**Testando**
+Toque em **▶** no editor. O Safari abre o app e aparece a mensagem **"Salvo: R$ …"**.
+
+---
+
+## 3. Atalho 2: Lançar sozinho ao pagar com o iPhone (Wallet)
+
+Toda vez que você paga por aproximação com o iPhone, o gasto entra no app **"a confirmar"**.
+
+**Montando a automação**
+1. App **Atalhos** → aba **Automação** → **+** (ou **Nova Automação**).
+2. Escolha **Transação**.
+3. Marque os **cartões** que quer acompanhar. Em "Quando", deixe **Toco com o cartão** (ou equivalente).
+4. Escolha **Executar Imediatamente** e desative **Notificar ao Executar**, se quiser.
+5. Toque em **Seguinte** → **Novo Atalho em Branco** e adicione:
+
+| # | Ação | Como configurar |
+|---|---|---|
+| 1 | **Codificar URL** | Entrada: **Entrada do Atalho** → toque nela e escolha **Comerciante** |
+| 2 | **Codificar URL** | Entrada: **Entrada do Atalho** → escolha **Cartão ou Passe** (ou **Nome**) |
+| 3 | **URL** | Veja o texto abaixo |
+| 4 | **Abrir URLs** | Entrada: o **URL** do passo 3 |
+
+**Texto da ação URL**
+```
+ENDEREÇO?add=1&w=1&v=[Valor]&d=[Comerciante]&p=[Cartão]
+```
+- `[Valor]` → **Entrada do Atalho** → **Valor**
+- `[Comerciante]` → **Texto Codificado em URL** do passo 1
+- `[Cartão]` → **Texto Codificado em URL** do passo 2
+
+**No app**, em **Ajustes**, preencha o campo **Nome na Wallet** de cada cartão **exatamente** como ele aparece na Wallet (ex.: "Nubank Ultravioleta"). É assim que o app sabe em qual cartão lançar.
+
+**Como funcionam os lançamentos "a confirmar"**
+- A automação roda quando você aproxima o iPhone, **antes** de o banco aprovar. Por isso o gasto entra como **a confirmar**.
+- Eles aparecem no topo da aba **Mês**, com **✓** (confirmar) e **×** (descartar).
+- Se o pagamento for **recusado** e você tentar de novo com o mesmo valor em até 10 minutos, o app mantém **um lançamento só**.
+- Quando você **importa a fatura ou o extrato**, cada lançamento que bater (mesmo valor e cartão, até 3 dias de diferença) é confirmado automaticamente, sem duplicar.
+- Se passar de 5 dias sem aparecer na fatura, o app avisa: provavelmente foi recusado ou estornado.
+
+> Na primeira vez, o iPhone pode pedir permissão para o atalho abrir o Safari. Toque em **Permitir**.
+
+---
+
+## 4. Atalho 3: Aplicar ou resgatar investimento (opcional)
+
+Para registrar uma aplicação ou um resgate em um investimento ou carteira cripto (ex.: Binance).
+
+Monte como o **Atalho 1**, trocando a URL por:
+```
+ENDEREÇO?add=1&t=investimento&v=[Valor]&d=Aplicação&p=[Conta de origem]&i=[Investimento]
+```
+- `t=investimento` para **aplicação** ou `t=resgate` para **resgate**.
+- `p` = código da **conta corrente** de onde o dinheiro saiu (ou para onde voltou).
+- `i` = código do **investimento ou carteira cripto** (aparece em **Ajustes**).
+
+> O app soma aplicações e subtrai resgates para mostrar o **valor estimado** do investimento. Rendimento, juros e cotação não entram.
+
+---
+
+## 5. Formas rápidas de usar os atalhos
+
+| Forma | Como ativar |
+|---|---|
+| **Siri** | Diga o nome do atalho: *"E aí Siri, lançar gasto"* |
+| **Tela de início** | No app Atalhos, toque e segure o atalho → **Compartilhar** → **Adicionar à Tela de Início** |
+| **Widget** | Toque e segure a tela de início → **Editar** → **Adicionar Widget** → **Atalhos** |
+| **Botão de Ação** (iPhone 15 Pro ou mais novo) | **Ajustes** → **Botão de Ação** → **Atalho** → escolha **Lançar gasto** |
+| **Toque traseiro** | **Ajustes** → **Acessibilidade** → **Toque** → **Toque Traseiro** → **Toque Duplo** → **Lançar gasto** |
+
+---
+
+## 6. Referência: parâmetros do link
+
+```
+ENDEREÇO?add=1&v=VALOR&d=DESCRIÇÃO&c=CATEGORIA&p=CONTA&o=OBSERVAÇÃO
+```
+
+| Parâmetro | Obrigatório | O que é | Exemplo |
+|---|---|---|---|
+| `add=1` | sim | Indica que é um lançamento | `add=1` |
+| `v` | sim | Valor (aceita `32,50`, `32.50` ou `R$ 32,50`) | `v=32,50` |
+| `d` | não | Descrição | `d=Almoço` |
+| `c` | não | Código da categoria. Sem ele, o app escolhe pela descrição | `c=restaurante` |
+| `p` | não | Código ou nome do cartão/conta | `p=nubankcredito` |
+| `o` | não | Observação: o que foi de fato | `o=Almoço%20com%20a%20equipe` |
+| `t` | não | `gasto` (padrão), `entrada`, `investimento` ou `resgate` | `t=entrada` |
+| `i` | não | Código do investimento (com `t=investimento` ou `t=resgate`) | `i=binance` |
+| `n` | não | Número de parcelas | `n=3` |
+| `dt` | não | Data no formato AAAA-MM-DD (padrão: hoje) | `dt=2026-12-05` |
+| `w=1` | não | Veio da automação da Wallet (entra "a confirmar") | `w=1` |
+
+**Exemplo completo** (teste colando no Safari):
+```
+ENDEREÇO?add=1&v=32,50&d=Almoco&c=restaurante&p=nubankcredito
+```
+
+---
+
+## 7. Problemas comuns
+
+| Problema | Solução |
+|---|---|
+| O gasto não aparece no ícone da tela de início | Reinstale o ícone com **"Abrir como app web" desativado** (item 1.1) |
+| Aparece "Informe um valor" | O parâmetro `v` está vazio. Confira a variável **Valor** na URL |
+| Descrição com espaços ou acentos sai cortada | Faltou a ação **Codificar URL** antes de usar a descrição na URL |
+| O gasto caiu no cartão errado | Confira o código em `p` (Ajustes do app) ou o **Nome na Wallet** do cartão |
+| A automação da Wallet não roda | Confira se escolheu **Executar Imediatamente** e se o cartão está marcado na automação |
+| O app abriu, mas a tela ficou em branco | Feche a aba do Safari e tente de novo; confira se o **ENDEREÇO** termina com `/` |
+| Os dados sumiram | O Safari pode apagar dados de sites após muitos dias sem uso. Restaure o último **backup** em Ajustes |
+
+---
+
+Os atalhos só abrem o endereço do próprio app. Nenhum dado é enviado para outro lugar: tudo fica salvo no seu iPhone.
