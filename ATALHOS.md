@@ -92,26 +92,18 @@ Toda vez que você paga por aproximação com o iPhone, o gasto entra no app **"
 **Montando a automação**
 1. App **Atalhos** → aba **Automação** → **+** (ou **Nova Automação**).
 2. Escolha **Transação**.
-3. Marque os **cartões** que quer acompanhar. Em "Quando", deixe **Toco com o cartão** (ou equivalente).
+3. Marque **todos os cartões**. Uma automação só serve para todos: o app descobre qual cartão foi usado.
 4. Escolha **Executar Imediatamente** e desative **Notificar ao Executar**, se quiser.
 5. Toque em **Seguinte** → **Novo Atalho em Branco** e adicione:
 
 | # | Ação | Como configurar |
 |---|---|---|
-| 1 | **Codificar URL** | Entrada: **Entrada do Atalho** → toque nela e escolha **Comerciante** |
-| 2 | **Codificar URL** | Entrada: **Entrada do Atalho** → escolha **Cartão ou Passe** (ou **Nome**) |
-| 3 | **URL** | Veja o texto abaixo |
+| 1 | **Texto** | 3 linhas, uma variável por linha (toque em **Entrada do Atalho** e escolha o detalhe): **Valor** ↵ **Comerciante** ↵ **Cartão ou Passe** |
+| 2 | **Codificar URL** | Entrada: o **Texto** do passo 1 |
+| 3 | **URL** | `ENDEREÇO?wallet=` e, logo depois, a variável **Texto Codificado em URL** |
 | 4 | **Abrir URLs** | Entrada: o **URL** do passo 3 |
 
-**Texto da ação URL**
-```
-ENDEREÇO?add=1&w=1&v=[Valor]&d=[Comerciante]&p=[Cartão]
-```
-- `[Valor]` → **Entrada do Atalho** → **Valor**
-- `[Comerciante]` → **Texto Codificado em URL** do passo 1
-- `[Cartão]` → **Texto Codificado em URL** do passo 2
-
-**No app**, em **Ajustes**, preencha o campo **Nome na Wallet** de cada cartão **exatamente** como ele aparece na Wallet (ex.: "Nubank Ultravioleta"). É assim que o app sabe em qual cartão lançar.
+**Como o app acha o cartão:** ele compara o nome que a Wallet manda (ex.: "Nubank Ultravioleta", "C6 Carbon") com os nomes dos seus cartões. Se algum cair no cartão errado, preencha em **Ajustes** o campo **Nome na Wallet** desse cartão exatamente como aparece na Wallet.
 
 **Como funcionam os lançamentos "a confirmar"**
 - A automação roda quando você aproxima o iPhone, **antes** de o banco aprovar. Por isso o gasto entra como **a confirmar**.
@@ -171,6 +163,8 @@ ENDEREÇO?add=1&v=VALOR&d=DESCRIÇÃO&c=CATEGORIA&p=CONTA&o=OBSERVAÇÃO
 | `n` | não | Número de parcelas | `n=3` |
 | `dt` | não | Data no formato AAAA-MM-DD (padrão: hoje) | `dt=2026-12-05` |
 | `w=1` | não | Veio da automação da Wallet (entra "a confirmar") | `w=1` |
+
+**Formato da automação da Wallet** (alternativa a `add=1`): `ENDEREÇO?wallet=TEXTO`, onde TEXTO é o valor, o estabelecimento e o cartão, um por linha, passados por **Codificar URL**. Exemplo: `?wallet=32%2C50%0AMERCADO%0ANubank`.
 
 **Exemplo completo** (teste colando no Safari):
 ```

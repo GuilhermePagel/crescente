@@ -1149,10 +1149,11 @@ function viewAjuda(){
   <h3>Atalho 2: lançar sozinho ao pagar com a Wallet</h3>
   <ol>
     <li>Atalhos › aba <b>Automação</b> › <b>+</b> › <b>Transação</b>.</li>
-    <li>Marque os cartões que quer acompanhar e escolha <b>Executar Imediatamente</b>.</li>
-    <li>Na ação, use a <b>Entrada do Atalho</b> (a transação) e pegue os detalhes <b>Valor</b>, <b>Comerciante</b> e <b>Cartão</b> (ou <b>Nome</b>). Os nomes podem mudar um pouco conforme a versão do iOS.</li>
-    <li>Monte a <b>URL</b>:<br><code>${esc(base)}?add=1&amp;w=1&amp;v=VALOR&amp;d=COMERCIANTE&amp;p=CARTÃO</code><br>e termine com <b>Abrir URLs</b>.</li>
-    <li>Em Ajustes, preencha o <b>Nome na Wallet</b> de cada cartão exatamente como ele aparece na Wallet, para o app saber em qual cartão lançar.</li>
+    <li>Marque <b>todos</b> os cartões (uma automação só serve para todos) e escolha <b>Executar Imediatamente</b>.</li>
+    <li>Adicione <b>Texto</b> com 3 linhas, cada uma com uma variável da <b>Entrada do Atalho</b>: <b>Valor</b> / <b>Comerciante</b> / <b>Cartão ou Passe</b>.</li>
+    <li>Adicione <b>Codificar URL</b> (entrada: o Texto).</li>
+    <li>Adicione <b>URL</b>: <code>${esc(base)}?wallet=</code> seguido da variável <b>Texto Codificado em URL</b>, e termine com <b>Abrir URLs</b>.</li>
+    <li>O app descobre o cartão pelo nome (ex.: “Nubank Ultravioleta” cai no cartão Nubank). Se cair no errado, preencha o <b>Nome na Wallet</b> do cartão em Ajustes.</li>
   </ol>
   <h3>Pagamento recusado ou cancelado</h3>
   <p>A automação roda quando você aproxima o iPhone, antes de saber se o banco aprovou. Por isso esses lançamentos entram como <b>a confirmar</b>:</p>
@@ -1355,7 +1356,15 @@ document.getElementById('filePrints').addEventListener('change', async e=>{
 /* ---------- Atalho: ?add=1&v=..&d=..&c=..&p=..[&o=obs][&n=parcelas][&t=entrada|investimento|resgate][&dt=AAAA-MM-DD][&w=1 Wallet] ---------- */
 (function atalho(){
   const q = new URLSearchParams(location.search);
-  if(q.has('add')){
+  // Formato simples da automação da Wallet: ?wallet=<texto codificado com 3 linhas: valor, estabelecimento, cartão>
+  if(q.has('wallet')){
+    const [v, d, p] = (q.get('wallet')||'').split(/\r?\n|\r/).map(s=>s.trim());
+    const r = addLanc({valor:v, desc:d, conta:p||'', wallet:true});
+    if(r==='repetido') setTimeout(()=>toast('Mesma compra de novo em poucos minutos: mantive uma só (confira em A confirmar)'),100);
+    else if(r) setTimeout(()=>toast(`Salvo (a confirmar): ${brl(num(v))} · ${contaNome(S.lancamentos[S.lancamentos.length-1].conta)}`),100);
+    try{ history.replaceState(null,'',location.pathname); }catch(e){}
+  }
+  else if(q.has('add')){
     const w = q.get('w')==='1';
     const r = addLanc({valor:q.get('v'), desc:q.get('d'), obs:q.get('o'), cat:(q.get('c')||'').toLowerCase(), conta:(q.get('p')||''), parcelas:q.get('n')||1, data:q.get('dt'), tipo:(q.get('t')||'gasto').toLowerCase(), wallet:w, invest:q.get('i')||''});
     if(r==='repetido') setTimeout(()=>toast('Mesma compra de novo em poucos minutos: mantive uma só (confira em A confirmar)'),100);
