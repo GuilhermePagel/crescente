@@ -155,6 +155,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding
 <div class="acoes"><button class="btn sec" value="nao" type="submit" id="dlgNao">Cancelar</button><button class="btn" value="ok" type="submit" id="dlgOk">OK</button></div></form></dialog>
 <input type="file" id="fileImport" accept=".json,application/json" class="hide">
 <input type="file" id="fileExtrato" accept=".csv,.ofx,.txt,text/csv" class="hide">
+<input type="file" id="fileWallet" accept=".txt,text/plain" class="hide">
 <input type="file" id="filePrints" accept="image/*" multiple class="hide">
 
 <script>
@@ -441,13 +442,15 @@ function linhaConta(c, m){
 }
 function viewPendentes(){
   const P = S.lancamentos.filter(l=>l.pend).sort((a,b)=>b.data.localeCompare(a.data));
-  if(!P.length) return '';
+  const btnW = S.walletUsado? `<button class="btn sec" id="btnWallet" style="margin-top:10px">Buscar compras da Wallet</button>` : '';
+  if(!P.length) return btnW? `<div class="card">${btnW.replace('margin-top:10px','margin-top:0')}</div>` : '';
   return `<div class="card aviso"><div class="row"><b>A confirmar (Wallet)</b><span class="small muted">${P.length}</span></div>
     <div class="small muted" style="margin-top:4px">Lançados pelo Atalho ao aproximar o iPhone. Eles se confirmam sozinhos quando a fatura ou o extrato for importado. Se a compra foi recusada ou cancelada, descarte.</div>
     <div class="list">${P.map(l=>{ const dias=(new Date(hojeISO)-new Date(l.data))/864e5; return `<div class="item"><div style="min-width:0"><div class="t">${esc(l.obs||l.desc)}</div>
       <div class="s">${l.data.split('-').reverse().slice(0,2).join('/')} · ${esc(contaNome(l.conta))}${l.tentativas>1?` · <span class="warn">${l.tentativas} tentativas seguidas: se alguma foi recusada, mantenha uma só</span>`:''}${dias>5?' · <span class="warn">ainda não apareceu na fatura</span>':''}</div></div>
       <div class="row"><b style="white-space:nowrap">${brl(l.valor)}</b><button class="x" data-pend-ok="${l.id}" aria-label="Confirmar">✓</button><button class="x" data-pend-x="${l.id}" aria-label="Descartar">×</button></div></div>
       ${l.tentativas>1?`<button class="chip" data-pend-dup="${l.id}">Foram ${l.tentativas} compras de verdade</button>`:''}`; }).join('')}</div>
+    ${btnW}
   </div>`;
 }
 function grafico6(){
@@ -595,6 +598,11 @@ function viewLancar(){
       <label for="iConta">De qual cartão ou conta é o arquivo?</label><select id="iConta">${selContas(localGet('ultimaImport'))}</select>
       <button class="btn" id="btnEscolherArquivo">Escolher arquivo</button>
       <div class="small muted" style="margin-top:10px">Dica: se o banco mandar o CSV dentro de um .zip com senha, extraia o arquivo antes de importar.</div>
+    </div>
+    <div class="card">
+      <b>Compras da Wallet (Apple Pay)</b>
+      <div class="small muted" style="margin-top:4px">Escolha o arquivo <b>Wallet.txt</b> que a automação do Atalhos grava no iCloud Drive. Só as compras novas entram, como “a confirmar”.</div>
+      <button class="btn" id="btnWallet">Buscar compras da Wallet</button>
     </div>`;
   if(lancModo==='print') return seg + `
     <div class="card">
@@ -634,7 +642,7 @@ function acharConta(ref, preferirCartao){
   const pref = preferirCartao && cands.find(c=>c.tipo==='cartao');
   return (pref || cands[0] || {}).id || null;
 }
-function addLanc({valor,desc,cat,conta,parcelas,data,tipo,obs,wallet,invest}){
+function addLanc({valor,desc,cat,conta,parcelas,data,tipo,obs,wallet,invest,quando}){
   valor = Math.abs(num(valor)); if(!(valor>0)) { toast('Informe um valor'); return false; }
   parcelas = Math.max(1, parseInt(parcelas)||1);
   tipo = MOVS[tipo]? tipo : 'gasto';
@@ -645,13 +653,14 @@ function addLanc({valor,desc,cat,conta,parcelas,data,tipo,obs,wallet,invest}){
   desc = (desc||catNome(cat)).trim();
   if(wallet){
     // tentativas repetidas em poucos minutos (pagamento recusado e refeito) viram um lançamento só
-    const rep = S.lancamentos.find(l=>l.pend && l.conta===conta && Math.abs(l.valor-valor)<0.005 && Date.now()-(l.criado||0) < 10*60000);
-    if(rep){ rep.tentativas=(rep.tentativas||1)+1; rep.criado=Date.now(); save(); return 'repetido'; }
+    const t0 = quando||Date.now();
+    const rep = S.lancamentos.find(l=>l.pend && l.conta===conta && Math.abs(l.valor-valor)<0.005 && Math.abs(t0-(l.quando||l.criado||0)) < 10*60000);
+    if(rep){ rep.tentativas=(rep.tentativas||1)+1; rep.quando=t0; save(); return 'repetido'; }
   }
   const l = {id:uid(), data, desc, valor, cat, conta, parc: parcelas>1? parcelas+'x':''};
   if(tipo!=='gasto') l.tipo=tipo;
   if(invest && ehInvTipo(tipo)){ const iv = acharConta(invest); if(iv && ehInvConta(S.contas.find(c=>c.id===iv))) l.invest = iv; }
-  if(wallet){ l.pend=true; l.criado=Date.now(); }
+  if(wallet){ l.pend=true; l.criado=Date.now(); l.quando=quando||l.criado; }
   obs = (obs||'').trim(); if(obs) l.obs = obs;
   S.lancamentos.push(l);
   if(parcelas>1 && tipo==='gasto'){
@@ -659,6 +668,38 @@ function addLanc({valor,desc,cat,conta,parcelas,data,tipo,obs,wallet,invest}){
     for(let i=1;i<=parcelas;i++) S.plano.compromissos.push({mes:addMes(data.slice(0,7),i), desc:`${obs||desc} (${i}/${parcelas})`, valor:pv, conta});
   }
   save(); return true;
+}
+
+/* ---------- Caixa de entrada da Wallet (arquivo Wallet.txt gravado pela automação) ----------
+   Cada linha: DATA | VALOR | ESTABELECIMENTO | CARTÃO   (aceita | ou ; como separador) */
+const MESES_PT = {jan:1,fev:2,mar:3,abr:4,mai:5,jun:6,jul:7,ago:8,set:9,out:10,nov:11,dez:12};
+function dataWallet(t){
+  t = (t||'').trim(); if(!t) return null; let d=null, m;
+  if(/^\d{4}-\d{2}-\d{2}/.test(t)){ d = new Date(t); if(isNaN(d)) d = new Date(t.slice(0,10)+'T12:00'); }
+  else if(m = t.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})(?:\D+(\d{1,2}):(\d{2}))?/)){ const a=+m[3]<100? 2000+ +m[3] : +m[3]; d = new Date(a, m[2]-1, +m[1], +(m[4]||12), +(m[5]||0)); }
+  else if(m = semAcento(t).toLowerCase().match(/(\d{1,2})\s*(?:de\s*)?([a-z]{3})[a-z.]*\s*(?:de\s*)?(\d{4})(?:\D+(\d{1,2}):(\d{2}))?/)){ const mm = MESES_PT[m[2]]; if(mm) d = new Date(+m[3], mm-1, +m[1], +(m[4]||12), +(m[5]||0)); }
+  if(!d || isNaN(d)) return null;
+  return {ms:d.getTime(), iso:new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+}
+function importarWallet(texto){
+  S.walletVistos = S.walletVistos || [];
+  const vistos = new Set(S.walletVistos);
+  let novas=0, rep=0, ruins=0;
+  for(const bruta of texto.split(/\r?\n|\r/)){
+    const linha = bruta.trim(); if(!linha) continue;
+    if(vistos.has(linha)) continue;
+    const f = linha.split(/\s*[|;]\s*/);
+    if(f.length<3){ ruins++; vistos.add(linha); continue; }
+    const dt = dataWallet(f[0]);
+    const valor = dt? f[1] : f[0];                   // sem data: VALOR | ESTABELECIMENTO | CARTÃO
+    const resto = dt? f.slice(2) : f.slice(1);
+    const cartao = resto.length>1? resto.pop() : '';
+    const r = addLanc({valor, desc:resto.join(' '), conta:cartao, wallet:true, data:dt&&dt.iso, quando:dt&&dt.ms});
+    vistos.add(linha);
+    if(r==='repetido') rep++; else if(r) novas++; else ruins++;
+  }
+  S.walletVistos = [...vistos].slice(-1000); S.walletUsado = true; save();
+  return {novas, rep, ruins};
 }
 
 /* ---------- Importação: CSV / OFX ---------- */
@@ -1150,9 +1191,8 @@ function viewAjuda(){
   <ol>
     <li>Atalhos › aba <b>Automação</b> › <b>+</b> › <b>Transação</b>.</li>
     <li>Marque <b>todos</b> os cartões (uma automação só serve para todos) e escolha <b>Executar Imediatamente</b>.</li>
-    <li>Adicione <b>Texto</b> com 3 linhas, cada uma com uma variável da <b>Entrada do Atalho</b>: <b>Valor</b> / <b>Comerciante</b> / <b>Cartão ou Passe</b>.</li>
-    <li>Adicione <b>Codificar URL</b> (entrada: o Texto).</li>
-    <li>Adicione <b>URL</b>: <code>${esc(base)}?wallet=</code> seguido da variável <b>Texto Codificado em URL</b>, e termine com <b>Abrir URLs</b>.</li>
+    <li><b>App em tela cheia (“app web”)</b>: adicione <b>Data Atual</b> (formato ISO 8601), depois <b>Texto</b> com uma linha <code>Data Atual | Valor | Comerciante | Cartão ou Passe</code> e <b>Adicionar ao Arquivo de Texto</b> → <code>Wallet.txt</code>, com “Criar Nova Linha”. No app, toque em <b>Buscar compras da Wallet</b> e escolha o arquivo.</li>
+    <li><b>App aberto pelo Safari</b>: <b>Texto</b> com 3 linhas (<b>Valor</b> / <b>Comerciante</b> / <b>Cartão ou Passe</b>), <b>Codificar URL</b>, <b>URL</b> <code>${esc(base)}?wallet=</code> + <b>Texto Codificado em URL</b>, e <b>Abrir URLs</b>.</li>
     <li>O app descobre o cartão pelo nome (ex.: “Nubank Ultravioleta” cai no cartão Nubank). Se cair no errado, preencha o <b>Nome na Wallet</b> do cartão em Ajustes.</li>
   </ol>
   <h3>Pagamento recusado ou cancelado</h3>
@@ -1267,6 +1307,7 @@ document.getElementById('app').addEventListener('click', async e=>{
     const ok = addLanc({valor:val('fValor'), desc:val('fDesc'), obs:val('fObs'), cat:val('fCat'), conta:val('fConta'), parcelas:val('fParc'), data:val('fData'), tipo, invest:val('fInvest')});
     if(ok){ localSet('ultimaConta', val('fConta')); toast('Salvo'); mesSel=val('fData').slice(0,7); go('mes'); }
   }
+  else if(t.id==='btnWallet'){ document.getElementById('fileWallet').click(); }
   else if(t.id==='btnEscolherArquivo'){ if(!val('iConta')){ toast('Cadastre um cartão ou conta em Ajustes'); return; } document.getElementById('fileExtrato').click(); }
   else if(t.id==='btnEscolherPrints'){ if(!val('pConta')){ toast('Cadastre um cartão ou conta em Ajustes'); return; } document.getElementById('filePrints').click(); }
   else if(t.id==='btnConfirmarImport'){ confirmarImport(); lancModo='manual'; go('mes'); }
@@ -1344,6 +1385,13 @@ document.getElementById('fileExtrato').addEventListener('change', async e=>{
   const f=e.target.files[0]; if(!f) return; const conta = val('iConta');
   try{ await importarArquivo(f, conta); localSet('ultimaImport', conta); render(); }
   catch(err){ toast(err.message||'Não consegui ler o arquivo'); }
+  e.target.value='';
+});
+document.getElementById('fileWallet').addEventListener('change', async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  try{ const r = importarWallet(await lerTexto(f)); render();
+    toast(r.novas||r.rep? `${r.novas} compra${r.novas===1?'':'s'} nova${r.novas===1?'':'s'} da Wallet${r.rep?` · ${r.rep} repetida${r.rep===1?'':'s'} juntada${r.rep===1?'':'s'}`:''}${r.ruins?` · ${r.ruins} linha${r.ruins===1?'':'s'} não lida${r.ruins===1?'':'s'}`:''}` : (r.ruins? 'Não reconheci as linhas do arquivo' : 'Nenhuma compra nova'));
+  }catch(err){ toast('Não consegui ler o arquivo'); }
   e.target.value='';
 });
 document.getElementById('filePrints').addEventListener('change', async e=>{

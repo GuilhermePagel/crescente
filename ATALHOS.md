@@ -23,9 +23,9 @@ Guia passo a passo para lançar gastos **sem abrir o app**: pela Siri, por um bo
 **1.1. Instale o app na tela de início**
 1. Abra o endereço do app no **Safari**.
 2. Toque em **Compartilhar** (quadrado com seta para cima) → **Adicionar à Tela de Início**.
-3. Se aparecer a opção **"Abrir como app web"**, **desative-a**.
-
-> **Por que desativar?** Com a opção ativada, o iPhone guarda os dados do ícone num lugar separado do Safari. Os atalhos abrem o app pelo Safari, então os gastos lançados por eles não apareceriam no ícone.
+3. Escolha o modo:
+   - **"Abrir como app web" ativado**: o app abre em tela cheia. Os dados do ícone ficam separados do Safari, então os atalhos que **abrem um link** (Atalhos 1 e 3 e a Forma B da Wallet) não chegam ao ícone. Use a **Forma A** (caixa de entrada) da automação da Wallet.
+   - **Desativado**: o app abre com as barras do Safari, e todos os atalhos por link funcionam.
 
 **1.2. Anote o endereço do app**
 É o endereço que você abriu no Safari, por exemplo:
@@ -94,7 +94,22 @@ Toda vez que você paga por aproximação com o iPhone, o gasto entra no app **"
 2. Escolha **Transação**.
 3. Marque **todos os cartões**. Uma automação só serve para todos: o app descobre qual cartão foi usado.
 4. Escolha **Executar Imediatamente** e desative **Notificar ao Executar**, se quiser.
-5. Toque em **Seguinte** → **Novo Atalho em Branco** e adicione:
+5. Toque em **Seguinte** → **Novo Atalho em Branco**.
+
+Há duas formas de montar o atalho. Escolha conforme o modo em que você instalou o app (item 1.1).
+
+**Forma A: caixa de entrada (funciona com "Abrir como app web" ativado)** — recomendada se você usa o app em tela cheia.
+A automação não abre nada: ela só grava a compra numa linha do arquivo `Wallet.txt` no iCloud Drive. Depois, no app, você toca em **Buscar compras da Wallet** e escolhe esse arquivo.
+
+| # | Ação | Como configurar |
+|---|---|---|
+| 1 | **Data Atual** | — (depois, toque na variável e escolha o formato **ISO 8601**) |
+| 2 | **Texto** | Uma linha só, com `|` entre as partes: **Data Atual** `|` **Valor** `|` **Comerciante** `|` **Cartão ou Passe** (as três últimas vêm de **Entrada do Atalho**) |
+| 3 | **Adicionar ao Arquivo de Texto** (busque por "Arquivo de Texto") | Entrada: o **Texto** · Arquivo: `Wallet.txt` na pasta **Atalhos** do iCloud Drive · **Criar Nova Linha**: ativado |
+
+No app: aba **Mês** (ou **Lançar → Arquivo**) → **Buscar compras da Wallet** → iCloud Drive → **Atalhos** → `Wallet.txt`. Só as compras novas entram; pode deixar o arquivo crescer, ou apagá-lo de vez em quando.
+
+**Forma B: abrir o app na hora (só com "Abrir como app web" desativado)**
 
 | # | Ação | Como configurar |
 |---|---|---|
@@ -112,7 +127,7 @@ Toda vez que você paga por aproximação com o iPhone, o gasto entra no app **"
 - Quando você **importa a fatura ou o extrato**, cada lançamento que bater (mesmo valor e cartão, até 3 dias de diferença) é confirmado automaticamente, sem duplicar.
 - Se passar de 5 dias sem aparecer na fatura, o app avisa: provavelmente foi recusado ou estornado.
 
-> Na primeira vez, o iPhone pode pedir permissão para o atalho abrir o Safari. Toque em **Permitir**.
+> Na primeira vez, o iPhone pode pedir permissão para o atalho gravar o arquivo (Forma A) ou abrir o Safari (Forma B). Toque em **Permitir**.
 
 ---
 
