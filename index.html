@@ -126,6 +126,11 @@ nav button.on{color:var(--accent-ink)}
 nav button.add span{background:var(--accent);color:var(--on-accent);border-radius:14px;width:44px;height:32px;display:flex;align-items:center;justify-content:center}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;z-index:9}
 .toast.on{opacity:1}
+.toast.acao{pointer-events:auto;display:flex;align-items:center;gap:12px;width:max-content}
+.toastBtn{background:none;border:0;color:var(--bg);font:inherit;font-weight:800;text-decoration:underline;padding:4px 2px;cursor:pointer}
+.tag.e{background:transparent;border:1px solid var(--accent);color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.parteRow{padding:8px 0;border-top:1px solid var(--line)}.parteRow:first-child{border-top:none}
 .hide{display:none!important}
 dialog{border:1px solid var(--line);border-radius:18px;padding:18px;background:var(--card);color:var(--text);width:min(92vw,420px);box-shadow:0 10px 40px rgba(0,0,0,.45)}
 dialog::backdrop{background:rgba(5,8,20,.6)}
@@ -171,7 +176,7 @@ code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding
 <input type="file" id="filePrints" accept="image/*" multiple class="hide">
 
 <script>
-const VERSAO = 'Beta 0.4';           // atualize junto com o histórico de versões do README.md
+const VERSAO = 'Beta 0.5';           // atualize junto com o histórico de versões do README.md
 const KEY = 'painel-financas-v1';
 const TIPOS = {cartao:'Cartão de crédito', conta:'Conta corrente', investimento:'Investimento', cripto:'Carteira cripto', vale:'Vale (VA/VR)', dinheiro:'Dinheiro'};
 const TIPOS_CURTO = {cartao:'Crédito', conta:'Conta', investimento:'Investimento', cripto:'Cripto', vale:'Vale', dinheiro:'Dinheiro'};
@@ -254,7 +259,7 @@ function categorizar(desc, catBanco){
 
 function emptyState(){
   return {versao:2, config:{rendaPrevista:0}, contas:[{id:'dinheiro',nome:'Dinheiro',tipo:'dinheiro'}],
-          categorias:DEFAULT_CATS.map(c=>({...c})), lancamentos:[], receber:[], metas:[], plano:{saldoInicial:0, compromissos:[]}, fixos:[]};
+          categorias:DEFAULT_CATS.map(c=>({...c})), lancamentos:[], receber:[], metas:[], plano:{saldoInicial:0, compromissos:[]}, fixos:[], etiquetas:{}};
 }
 function migrar(s){
   if(!s.contas){ // dados da versão 1
@@ -269,6 +274,7 @@ function migrar(s){
   ['lancamentos','receber','metas'].forEach(k=>{ s[k]=s[k]||[]; });
   s.aprendidas = s.aprendidas||{};
   s.fixos = s.fixos||[];
+  s.etiquetas = s.etiquetas||{};
   s.plano = s.plano||{saldoInicial:0,compromissos:[]};
   s.versao = 2;
   return s;
@@ -307,7 +313,12 @@ const contaNome = id => (S.contas.find(c=>c.id===id)||{nome:'(conta removida)'})
 const ehGasto = l => (!l.tipo || l.tipo==='gasto') && !NAO_GASTO.has(l.cat);
 const ehInvest = l => l.tipo==='investimento' || l.tipo==='resgate';
 const investLiq = L => L.reduce((a,l)=>a+(l.tipo==='investimento'?l.valor:l.tipo==='resgate'?-l.valor:0),0);
-function toast(msg){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2400); }
+function toast(msg, acao){
+  const t=document.getElementById('toast'); t.textContent=msg;
+  if(acao){ const b=document.createElement('button'); b.className='toastBtn'; b.textContent=acao.label; b.onclick=()=>{ t.classList.remove('on'); acao.fn(); }; t.append(b); }
+  t.classList.toggle('acao', !!acao); t.classList.add('on'); clearTimeout(t._h);
+  t._h=setTimeout(()=>t.classList.remove('on'), acao? 6000 : Math.max(2400, msg.length*55));
+}
 // caixas de diálogo dentro da página (o visualizador do Claude bloqueia confirm/prompt do navegador)
 function dialogo({titulo='', msg='', campo=null, valor='', ok='OK', cancelar='Cancelar', perigo=false, html=''}){
   return new Promise(res=>{
@@ -397,6 +408,25 @@ function parcelasFuturas(contaId){
   const itens = Object.values(ult).filter(u=>u.x<u.y).map(({x,y,l})=>({desc:l.obs||l.desc, valor:+l.valor, restantes:y-x, total:(y-x)*l.valor, de:`${x}/${y}`}));
   return {itens, total: itens.reduce((a,i)=>a+i.total,0)};
 }
+// aviso de teto da categoria (e do evento) depois de lançar um gasto
+function avisoTeto(l){
+  if(!l || !ehGasto(l)) return '';
+  const m = l.data.slice(0,7), vales = new Set(S.contas.filter(c=>c.tipo==='vale').map(c=>c.id));
+  const avisos = [];
+  const c = S.categorias.find(x=>x.id===l.cat);
+  if(c && c.teto>0 && !vales.has(l.conta)){
+    const g = gastosMes(m).filter(x=>x.cat===c.id && ehGasto(x) && !vales.has(x.conta)).reduce((a,x)=>a+x.valor,0)
+            + previstosMes(m).itens.filter(i=>i.cat===c.id && !vales.has(i.conta)).reduce((a,i)=>a+i.valor,0);
+    const pct = g/c.teto;
+    if(pct>1) avisos.push(`${c.nome} passou do teto: ${brl(g)} de ${brl(c.teto)}`);
+    else if(pct>=0.8) avisos.push(`${c.nome}: ${Math.round(pct*100)}% do teto, restam ${brl(c.teto-g)}`);
+  }
+  (l.tags||[]).forEach(t=>{ const te=(S.etiquetas||{})[t]; if(!te||!(te.teto>0)) return;
+    const g = S.lancamentos.filter(x=>(x.tags||[]).includes(t) && ehGasto(x)).reduce((a,x)=>a+x.valor,0);
+    if(g/te.teto>=0.8) avisos.push(`#${t}: ${brl(g)} de ${brl(te.teto)}${g>te.teto?' (passou)':''}`); });
+  return avisos.join(' · ');
+}
+
 /* ---------- Previstos: gastos fixos (todo mês) e parcelas a vencer ----------
    Do mês atual em diante, o que ainda não foi lançado aparece como "previsto".
    Quando o lançamento real chega (fatura, extrato, Wallet), o previsto sai e o valor real entra no lugar. */
@@ -422,7 +452,7 @@ function fixosMes(m){
 // parcelas que ainda vão cair, mês a mês (a próxima no mês seguinte à última que apareceu, nunca antes do mês atual)
 function parcelasPrevistas(){
   const ult = {};
-  S.lancamentos.filter(l=>/^\d+\/\d+$/.test(l.parc||'') && ehGasto(l)).forEach(l=>{
+  S.lancamentos.filter(l=>/^\d+\/\d+$/.test(l.parc||'') && !l.parteDe && (ehGasto(l) || l.valorOrig)).map(l=>l.valorOrig? {...l, valor:l.valorOrig} : l).forEach(l=>{
     const [x,y] = l.parc.split('/').map(Number);
     const k = l.conta+'|'+semAcento(l.desc).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12)+'|'+Math.round(+l.valor)+'|'+y;
     if(!ult[k] || x>ult[k].x) ult[k] = {x,y,l};
@@ -430,7 +460,9 @@ function parcelasPrevistas(){
   const out = [];
   Object.values(ult).filter(u=>u.x<u.y).forEach(({x,y,l})=>{
     let m0 = addMes(l.data.slice(0,7),1); if(m0<mesAtual) m0 = mesAtual;
-    for(let j=x+1;j<=y;j++) out.push({tipo:'parcela', mes:addMes(m0,j-x-1), desc:l.obs||l.desc, valor:+l.valor, cat:l.cat, conta:l.conta, de:`${j}/${y}`});
+    // compra dividida: cada parte vira um previsto com o próprio valor e categoria
+    const partes = l.valorOrig? [S.lancamentos.find(m=>m.id===l.id), ...S.lancamentos.filter(p=>p.parteDe===l.id)].filter(Boolean) : [l];
+    for(let j=x+1;j<=y;j++) partes.forEach(pt=> out.push({tipo:'parcela', mes:addMes(m0,j-x-1), desc:pt.obs||pt.desc, valor:+pt.valor, cat:pt.cat, conta:l.conta, de:`${j}/${y}`}));
   });
   return out;
 }
@@ -444,7 +476,7 @@ function previstosMes(m){
 }
 // sugere gastos fixos: conta fixa, assinatura ou tarifa que se repete em 2 ou mais dos últimos 3 meses (sem parcelas)
 const CATS_FIXAS = new Set(['fixas','assinaturas','tarifas']);
-function sugerirFixos(){
+function detectarFixos(){
   const meses = [1,2,3].map(i=>addMes(mesAtual,-i)).concat([mesAtual]);
   const grupos = {};
   S.lancamentos.filter(l=>ehGasto(l) && !l.parc && CATS_FIXAS.has(l.cat) && !/^\s*iof\b/i.test(l.desc) && meses.includes(l.data.slice(0,7))).forEach(l=>{
@@ -456,12 +488,26 @@ function sugerirFixos(){
     if(new Set(g.map(l=>l.data.slice(0,7))).size<2) return;
     const l = g.slice().sort((a,b)=>b.data.localeCompare(a.data))[0];
     const ch = palavraChave(l.desc);
-    if(S.fixos.concat(novos).some(f=>chaveFixo(f)===ch && Math.abs((+f.valor||0)-l.valor) <= Math.max(0.05,l.valor*0.05))) return;
-    if(S.fixos.concat(novos).some(f=>chaveFixo(f)===ch && f.cat==='fixas' && l.cat==='fixas')) return;
+    const texto = normT(l.desc+' '+(l.obs||''));
+    const jaTem = f => { const k = chaveFixo(f); return k===ch || (k.length>=3 && texto.includes(k)); };
+    if(S.fixos.concat(novos).some(f=>jaTem(f) && Math.abs((+f.valor||0)-l.valor) <= Math.max(0.05,l.valor*0.05))) return;
+    if(S.fixos.concat(novos).some(f=>jaTem(f) && f.cat==='fixas' && l.cat==='fixas')) return;
     novos.push({id:uid(), desc:l.obs||l.desc, valor:Math.round(l.valor*100)/100, cat:l.cat, conta:l.conta, dia:+l.data.slice(8), busca:ch});
   });
-  S.fixos.push(...novos); save();
-  return novos.length;
+  return novos;
+}
+const chaveIgn = f => chaveFixo(f)+'|'+Math.round(+f.valor||0);
+function sugerirFixos(){ const novos = detectarFixos(); S.fixos.push(...novos); save(); return novos.length; }
+// avisos: gasto fixo que veio com valor diferente; cobrança nova que se repete
+function avisosFixos(){
+  const out = [];
+  [mesAtual, addMes(mesAtual,-1)].forEach(m=> fixosMes(m).forEach(({f,l})=>{
+    if(!l || f.avisado===l.id) return;
+    if(Math.abs(l.valor-(+f.valor||0)) > Math.max(0.5,(+f.valor||0)*0.05) && !out.some(o=>o.f===f)) out.push({tipo:'mudou', f, l});
+  }));
+  const ign = new Set(S.fixosIgnorados||[]);
+  detectarFixos().filter(n=>!ign.has(chaveIgn(n))).forEach(n=>out.push({tipo:'novo', f:n}));
+  return out;
 }
 
 // conta corrente: saldo informado + o que foi lançado depois da data do saldo
@@ -522,6 +568,31 @@ function linhaConta(c, m){
   const r = resumoConta(c, m), se = saldoEstimado(c);
   return `<div class="cat"><div class="row"><span>${esc(c.nome)}</span><b>${se===null? '—' : brl(se)}</b></div><div class="small muted">${c.saldoData? 'saldo estimado (informado em '+dataBR(c.saldoData)+')' : 'saldo não informado'} · <span class="good">+${brl(r.ent)}</span> · −${brl(r.sai)}</div></div>`;
 }
+function viewAvisosFixos(){
+  const A = avisosFixos(); if(!A.length) return '';
+  const mostra = A.slice(0,4);
+  return `<div class="card aviso"><div class="row"><b>Atenção às cobranças</b><span class="small muted">${A.length}</span></div>
+    <div class="list">${mostra.map(a=>{ const i = S.fixos.indexOf(a.f);
+      return a.tipo==='mudou'
+      ? `<div class="item" style="flex-wrap:wrap"><div style="min-width:0"><div class="t">${esc(a.f.desc)} <span class="tag w">valor mudou</span></div>
+          <div class="s">previsto ${brl(+a.f.valor||0)} · veio ${brl(a.l.valor)} em ${dataBR(a.l.data).slice(0,5)}</div></div>
+          <div class="chips"><button class="chip" data-fx-upd="${i}|${esc(a.l.id)}">Atualizar para ${brl(a.l.valor)}</button><button class="chip" data-fx-ok="${i}|${esc(a.l.id)}">Manter</button></div></div>`
+      : `<div class="item" style="flex-wrap:wrap"><div style="min-width:0"><div class="t">${esc(a.f.desc)} <span class="tag">nova cobrança mensal</span></div>
+          <div class="s">${brl(a.f.valor)} · ${esc(catNome(a.f.cat))} · ${esc(contaNome(a.f.conta))}</div></div>
+          <div class="chips"><button class="chip" data-fx-add="${esc(chaveIgn(a.f))}">Virar gasto fixo</button><button class="chip" data-fx-ign="${esc(chaveIgn(a.f))}">Ignorar</button></div></div>`; }).join('')}</div>
+    ${A.length>mostra.length? `<div class="small muted" style="margin-top:6px">+ ${A.length-mostra.length} aviso(s). Resolva estes para ver os próximos.</div>`:''}
+  </div>`;
+}
+function viewEtiquetas(){
+  const tags = todasEtqs(); if(!tags.length) return '';
+  return `<div class="card"><div class="row"><b>Eventos (etiquetas)</b><span class="small muted">todos os meses</span></div>
+    ${tags.slice(0,10).map(t=>{ const Lt = S.lancamentos.filter(l=>(l.tags||[]).includes(t)), g = Lt.filter(ehGasto).reduce((a,l)=>a+l.valor,0);
+      const teto = ((S.etiquetas||{})[t]||{}).teto||0, datas = Lt.map(l=>l.data).sort();
+      return `<details class="cat" data-cat-det="#${esc(t)}" ${catAbertas.has('#'+t)?'open':''}><summary><div class="row"><span><span class="tag e" style="margin-left:0">#${esc(t)}</span> <span class="small muted">${Lt.length} lanç.${datas.length? ' · '+dataBR(datas[0]).slice(0,5)+(datas.length>1? '–'+dataBR(datas[datas.length-1]).slice(0,5):''):''}</span></span>
+        <span class="small" style="white-space:nowrap"><b class="${teto&&g>teto?'bad':''}">${brl(g)}</b>${teto?` <span class="muted">/ ${brl(teto)}</span>`:''} <span class="seta">›</span></span></div>${teto? bar(g/teto):''}</summary>
+        <div class="det list">${listaLanc(Lt)}<div class="row" style="padding:8px 0"><span class="small muted">Teto do evento</span><input style="width:120px;text-align:right" inputmode="decimal" data-etq-teto="${esc(t)}" value="${teto||''}" placeholder="0,00"></div></div></details>`; }).join('')}
+  </div>`;
+}
 function viewPendentes(){
   const P = S.lancamentos.filter(l=>l.pend).sort((a,b)=>b.data.localeCompare(a.data));
   const btnW = S.walletUsado? `<button class="btn sec" id="btnWallet" style="margin-top:10px">Buscar compras da Wallet</button>` : '';
@@ -581,7 +652,7 @@ function viewMes(){
   const onboarding = S.contas.filter(c=>c.tipo!=='dinheiro').length===0 ? `
     <div class="card"><b>Comece por aqui</b><div class="small muted" style="margin-top:4px">Cadastre seus cartões, contas e vales. Depois importe as faturas em CSV/OFX ou leia prints na aba Lançar.</div>
     <button class="btn" data-go="ajustes">Cadastrar cartões e contas</button></div>`:'';
-  return `${onboarding}${viewPendentes()}${avisoBackup}${visaoGeral(true)}
+  return `${onboarding}${viewPendentes()}${mesSel===mesAtual? viewAvisosFixos() : ''}${avisoBackup}${visaoGeral(true)}
   <div class="monthnav"><button data-mes="-1" aria-label="Mês anterior">‹</button><b>${nomeMes(mesSel)}</b><button data-mes="1" aria-label="Próximo mês">›</button></div>
   <div class="card hero">
     <div class="label">Gasto no mês</div>
@@ -603,6 +674,7 @@ function viewMes(){
         ${c.p?`<div class="small muted" style="text-align:right">+ ${brl(c.p)} previsto${c.teto?` · teto ${brl(c.teto)}`:''}</div>`:''}${c.teto? bar2(c.g/c.teto, c.p/c.teto, barClass(tot/c.teto)) : bar2(totEsp? c.g/totEsp:0, totEsp? c.p/totEsp:0, '')}</summary>
         <div class="det list">${Lc.length? listaLanc(Lc, tagFixo) : ''}${listaPrev(Pc)}${!Lc.length&&!Pc.length?'<div class="muted small" style="padding:8px 0">Nada neste mês.</div>':''}</div></details>`; }).join('') || '<div class="muted small">Nada lançado neste mês.</div>'}
   </div>
+  ${viewEtiquetas()}
   <h2>Lançamentos</h2>
   <div class="search"><input id="busca" type="search" placeholder="Buscar descrição, categoria…" autocomplete="off"><select id="buscaConta"><option value="">Todas as contas</option>${selContas('')}</select></div>
   <div class="card list" id="listaMes">${listaLanc(L)}</div>`;
@@ -612,13 +684,18 @@ function listaLanc(L, tags){
   if(!L.length) return '<div class="muted small">Nenhum lançamento.</div>';
   // com observação, ela vira o título e o nome da fatura desce para a linha de baixo
   return L.slice().sort((a,b)=>b.data.localeCompare(a.data)).map(l=>{ const [sg,cl]=sinalMov(l); return `
-    <div class="item" data-busca="${esc(semAcento([l.desc,l.obs,catNome(l.cat),contaNome(l.conta),MOVS[l.tipo||'gasto']].join(' ')).toLowerCase())}" data-conta="${esc(l.conta)}"><div style="min-width:0"><div class="t">${esc(l.obs||l.desc)}${l.pend?'<span class="tag w">a confirmar</span>':''}${tags&&tags[l.id]||''}</div>
+    <div class="item" data-busca="${esc(semAcento([l.desc,l.obs,catNome(l.cat),contaNome(l.conta),MOVS[l.tipo||'gasto'],(l.tags||[]).map(t=>'#'+t).join(' ')].join(' ')).toLowerCase())}" data-conta="${esc(l.conta)}"><div style="min-width:0"><div class="t">${esc(l.obs||l.desc)}${l.pend?'<span class="tag w">a confirmar</span>':''}${tags&&tags[l.id]||''}${(l.parteDe||l.valorOrig)?'<span class="tag s">dividido</span>':''}${(l.tags||[]).map(t=>`<span class="tag e">#${esc(t)}</span>`).join('')}</div>
     <div class="s">${l.obs? esc(l.desc)+' · ':''}${l.data.split('-').reverse().slice(0,2).join('/')} · ${esc(l.tipo&&l.tipo!=='gasto'&&l.tipo!=='entrada'? MOVS[l.tipo] : catNome(l.cat))} · ${esc(contaNome(l.conta))}${l.parc?' · '+esc(l.parc):''}</div></div>
     <div class="row"><b class="${cl}" style="white-space:nowrap">${sg}${brl(l.valor)}</b><button class="x" data-edit-l="${l.id}" aria-label="Editar">✎</button><button class="x" data-del-l="${l.id}" aria-label="Apagar">×</button></div></div>`; }).join('');
 }
 function listaPrev(P){
   return P.slice().sort((a,b)=>(a.dia||0)-(b.dia||0)).map(i=>`<div class="item prev"><div style="min-width:0"><div class="t">${esc(i.desc)}<span class="tag s">previsto</span></div>
     <div class="s">${i.tipo==='fixo'? `gasto fixo${i.dia?` · dia ${esc(i.dia)}`:''}` : `parcela ${esc(i.de)}`} · ${esc(contaNome(i.conta))}</div></div><b style="white-space:nowrap">${brl(i.valor)}</b></div>`).join('');
+}
+function apagarComDesfazer(id, verbo){
+  const i = S.lancamentos.findIndex(x=>x.id===id); if(i<0) return;
+  const [l] = S.lancamentos.splice(i,1); save(); render();
+  toast(`${verbo}: ${(l.obs||l.desc).slice(0,28)} · ${brl(l.valor)}`, {label:'Desfazer', fn:()=>{ S.lancamentos.splice(Math.min(i,S.lancamentos.length),0,l); save(); render(); toast('Desfeito'); }});
 }
 function filtrarLista(){
   const q = semAcento(val('busca')).toLowerCase().trim(), c = val('buscaConta');
@@ -633,9 +710,11 @@ async function editarLanc(id){
     <div><label>Tipo</label><select id="eTipo">${Object.entries(MOVS).map(([k,v])=>`<option value="${k}" ${(l.tipo||'gasto')===k?'selected':''}>${v}</option>`).join('')}</select></div>
     <div><label>Conta</label><select id="eConta">${selContas(l.conta)}</select></div></div>
     <label>Investimento (em aplicação ou resgate)</label><select id="eInv"><option value="">—</option>${selContas(l.invest||'', ehInvConta)}</select>
-    <label>Categoria</label><select id="eCat">${selCats(l.cat)}</select>`;
+    <label>Categoria</label><select id="eCat">${selCats(l.cat)}</select>
+    <label>Etiquetas (eventos)</label><input id="eEtq" list="dlEtq" value="${esc((l.tags||[]).join(', '))}" placeholder="Ex.: natal, praia">${datalistEtq()}
+    <button type="button" class="btn sec" style="margin-top:12px" onclick="document.getElementById('dlg').close('dividir')">Dividir em partes</button>`;
   const r = await dialogo({titulo:'Editar lançamento', html, ok:'Salvar'});
-  if(!r) return;
+  if(!r){ if(document.getElementById('dlg').returnValue==='dividir') dividirLanc(id); return; }
   const v = Math.abs(num(val('eValor'))); if(!(v>0)){ toast('Valor inválido'); return; }
   const novaCat = val('eCat'); if(novaCat!==l.cat) aprender(l.desc, novaCat);
   Object.assign(l, {desc: val('eDesc').trim()||l.desc, valor:v, data: val('eData')||l.data, conta: val('eConta'), cat: novaCat});
@@ -643,10 +722,44 @@ async function editarLanc(id){
   if(ehInvest(l)) l.cat='investimento';
   const o = val('eObs').trim(); if(o) l.obs=o; else delete l.obs;
   const iv = val('eInv'); if(ehInvest(l) && iv) l.invest=iv; else delete l.invest;
-  save(); render(); toast('Salvo');
+  const tg = parseEtqs(val('eEtq')); if(tg.length) l.tags=tg; else delete l.tags;
+  save(); render(); const av = avisoTeto(l); toast('Salvo'+(av? ' · '+av : ''));
 }
+const datalistEtq = () => `<datalist id="dlEtq">${todasEtqs().map(t=>`<option value="${esc(t)}">`).join('')}</datalist>`;
+// divide um lançamento em partes (ex.: compra com itens seus e de outra pessoa). A parte 1 fica com o que sobrar.
+async function dividirLanc(id){
+  const l = S.lancamentos.find(x=>x.id===id); if(!l) return;
+  const n = parseInt(await dialogo({titulo:'Dividir lançamento', msg:`${l.obs||l.desc} · ${brl(l.valor)}\nEm quantas partes? (2 a 6)`, campo:'valor', valor:'2', ok:'Continuar'}));
+  if(!(n>=2 && n<=6)){ if(n) toast('Escolha de 2 a 6 partes'); return; }
+  const base = Math.floor(l.valor/n*100)/100;
+  const linha = (i, cat, obs, v) => `<div class="parteRow"><b>Parte ${i+1}</b>${i===0? ` <span class="small muted">(fica com o que sobrar)</span>`:''}
+    <div class="grid2"><div><label>Valor</label>${i===0? `<input id="dv0" disabled value="${v}">` : `<input id="dv${i}" inputmode="decimal" value="${v}" oninput="dividirRecalc(${n}, ${l.valor})">`}</div>
+    <div><label>Categoria</label><select id="dc${i}">${selCats(cat)}</select></div></div>
+    <label>Observação</label><input id="do${i}" value="${esc(obs)}" placeholder="O que foi esta parte"></div>`;
+  const resto = (l.valor - base*(n-1)).toFixed(2).replace('.',',');
+  const html = Array.from({length:n},(_,i)=> linha(i, l.cat, i===0? (l.obs||'') : '', i===0? resto : base.toFixed(2).replace('.',','))).join('');
+  const r = await dialogo({titulo:`Dividir ${brl(l.valor)}`, msg:'Ajuste o valor das partes 2 em diante. Ex.: a parte de outra pessoa vai em "Para outros (reembolso)".', html, ok:'Dividir'});
+  if(!r) return;
+  const partes = Array.from({length:n},(_,i)=>({v: i? Math.abs(num(val('dv'+i))) : 0, cat: val('dc'+i), obs: val('do'+i).trim()}));
+  const soma = partes.slice(1).reduce((a,p)=>a+p.v,0);
+  if(partes.slice(1).some(p=>!(p.v>0)) || soma >= l.valor-0.005){ toast('As partes precisam somar menos que o total'); return; }
+  const dupKey = l.dupKey || chaveDup(l), valorOrig = l.valorOrig || l.valor;
+  partes.slice(1).forEach(p=>{ const nl = {...l, id:uid(), valor:Math.round(p.v*100)/100, cat:p.cat, parteDe:l.id, dupKey}; delete nl.valorOrig; delete nl.pend; delete nl.tentativas;
+    if(p.obs) nl.obs=p.obs; else delete nl.obs; S.lancamentos.push(nl); });
+  Object.assign(l, {valor: Math.round((l.valor-soma)*100)/100, cat: partes[0].cat, dupKey, valorOrig});
+  if(partes[0].obs) l.obs = partes[0].obs; else delete l.obs;
+  delete l.pend; delete l.tentativas;
+  save(); render(); toast(`Dividido em ${n} partes`);
+}
+function dividirRecalc(n, total){ let s=0; for(let i=1;i<n;i++) s += Math.abs(num(val('dv'+i))); const el=document.getElementById('dv0'); if(el) el.value = (total-s).toFixed(2).replace('.',','); }
 
 /* ---------- Carteira: cartões de crédito separados de contas ---------- */
+// melhor dia de compra: o dia seguinte ao fechamento (sem fechamento, estima 7 dias antes do vencimento)
+function melhorDia(c){
+  let f = parseInt(c.fechamento), aprox = false;
+  if(!f){ const v = parseInt(c.vencimento); if(!v) return null; f = v-7; if(f<1) f += 30; aprox = true; }
+  return {dia: f>=31? 1 : f+1, aprox};
+}
 function viewCarteira(){
   const grupos = [['cartao','Cartões de crédito'],['conta','Contas correntes'],['investimento','Investimentos'],['cripto','Carteiras cripto'],['vale','Vales (VA/VR)']];
   const blocos = grupos.map(([tipo,titulo])=>{
@@ -658,6 +771,7 @@ function viewCarteira(){
           <div style="text-align:right"><div class="small muted">parcelas a vencer</div><b>${brl(r.futuras)}</b></div></div>
           ${r.lim? `<div class="small muted" style="margin-top:6px">Limite ${brl(r.lim)} · disponível <b class="${r.disp<0?'bad':''}">${brl(r.disp)}</b></div>${bar((r.fatura+r.futuras)/r.lim)}`:''}
           <div class="small muted" style="margin-top:6px">${c.vencimento?`Vence dia ${esc(c.vencimento)}`:'Informe o vencimento em Ajustes'}${c.fechamento?` · fecha dia ${esc(c.fechamento)}`:' · informe o dia de fechamento em Ajustes para ver a fatura certa'}</div>
+          ${melhorDia(c)? `<div class="small" style="margin-top:4px">Melhor dia de compra: <b>dia ${melhorDia(c).dia}</b>${melhorDia(c).aprox?' (aproximado: informe o fechamento em Ajustes)':''} <span class="muted">· compras a partir desse dia só vencem na fatura seguinte</span></div>`:''}
           <div class="list" style="margin-top:8px">${listaLanc(ult.slice(0,8))}</div></div>`; }
       if(tipo==='vale') return `<div class="card">${linhaConta(c,mesAtual)}<div class="list" style="margin-top:8px">${listaLanc(gastosMes(mesAtual).filter(l=>l.conta===c.id).slice(0,8))}</div></div>`;
       if(tipo==='investimento' || tipo==='cripto'){ const iv = investResumo(c);
@@ -684,6 +798,10 @@ function viewCarteira(){
 }
 
 /* ---------- Lançar ---------- */
+// descrições usadas recentemente (para o autocompletar) e lançamentos para repetir
+function descRecentes(){ const v=new Set(); S.lancamentos.slice().sort((a,b)=>b.data.localeCompare(a.data)).forEach(l=>{ if(v.size<40 && (!l.tipo||l.tipo==='gasto')) v.add(l.desc); }); return [...v]; }
+function repetiveis(){ const v=new Set(), out=[]; S.lancamentos.slice().sort((a,b)=>(b.criado||0)-(a.criado||0) || b.data.localeCompare(a.data)).forEach(l=>{
+  const k=(l.obs||l.desc)+'|'+l.conta; if(out.length<6 && !v.has(k) && (!l.tipo||l.tipo==='gasto') && !l.parc && !l.pend){ v.add(k); out.push(l); } }); return out; }
 function viewLancar(){
   const seg = `<div class="seg" role="tablist">
     <button class="${lancModo==='manual'?'on':''}" data-modo="manual">Manual</button>
@@ -717,7 +835,8 @@ function viewLancar(){
   <div class="card">
     <div class="seg" id="tipoSeg">${Object.entries(MOVS).map(([k,v],i)=>`<button class="${i?'':'on'}" data-tipo="${k}">${v}</button>`).join('')}</div>
     <label for="fValor">Valor</label><input id="fValor" class="valor" inputmode="decimal" placeholder="0,00" autocomplete="off">
-    <label for="fDesc">Descrição</label><input id="fDesc" placeholder="Ex.: Amazon" autocomplete="off">
+    <label for="fDesc">Descrição</label><input id="fDesc" list="dlDesc" placeholder="Ex.: Amazon" autocomplete="off">
+    <datalist id="dlDesc">${descRecentes().map(d=>`<option value="${esc(d)}">`).join('')}</datalist>
     <label for="fObs">Observação (opcional)</label><input id="fObs" placeholder="O que foi de fato. Ex.: fone de ouvido" autocomplete="off">
     <label for="fCat">Categoria</label><select id="fCat">${selCats()}</select>
     <div class="grid2">
@@ -726,7 +845,9 @@ function viewLancar(){
     </div>
     <div id="fInvBox" class="hide"><label for="fInvest">Investimento ou carteira cripto</label><select id="fInvest">${S.contas.some(ehInvConta)? selContas('', ehInvConta) : '<option value="">Cadastre um investimento em Ajustes</option>'}</select></div>
     <label for="fData">Data</label><input id="fData" type="date" value="${hojeISO}">
+    <label for="fEtq">Etiqueta (opcional)</label><input id="fEtq" list="dlEtq" placeholder="Ex.: natal, praia" autocomplete="off">${datalistEtq()}
     <button class="btn" id="btnSalvar">Salvar</button>
+    ${repetiveis().length? `<div class="small muted" style="margin-top:12px">Repetir um lançamento recente</div><div class="chips">${repetiveis().map(l=>`<button class="chip" data-repetir="${esc(l.id)}">${esc((l.obs||l.desc).slice(0,22))} · ${brl(l.valor)}</button>`).join('')}</div>`:''}
   </div>
   <h2>Últimos lançamentos</h2>
   <div class="card list">${listaLanc(S.lancamentos.slice().sort((a,b)=>b.data.localeCompare(a.data)).slice(0,15))}</div>`;
@@ -741,7 +862,11 @@ function acharConta(ref, preferirCartao){
   const pref = preferirCartao && cands.find(c=>c.tipo==='cartao');
   return (pref || cands[0] || {}).id || null;
 }
-function addLanc({valor,desc,cat,conta,parcelas,data,tipo,obs,wallet,invest,quando}){
+// etiquetas (eventos): "Natal 2026, #praia" → ['natal-2026','praia']
+const normEtq = x => semAcento(x||'').toLowerCase().replace(/^#/,'').trim().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'');
+const parseEtqs = x => [...new Set(String(x||'').split(/[,;]/).map(normEtq).filter(Boolean))];
+const todasEtqs = () => { const u={}; S.lancamentos.forEach(l=>(l.tags||[]).forEach(t=>{ if(!u[t]||l.data>u[t]) u[t]=l.data; })); Object.keys(S.etiquetas||{}).forEach(t=>{ u[t]=u[t]||''; }); return Object.keys(u).sort((a,b)=>u[b].localeCompare(u[a])); };
+function addLanc({valor,desc,cat,conta,parcelas,data,tipo,obs,wallet,invest,quando,etq}){
   valor = Math.abs(num(valor)); if(!(valor>0)) { toast('Informe um valor'); return false; }
   parcelas = Math.max(1, parseInt(parcelas)||1);
   tipo = MOVS[tipo]? tipo : 'gasto';
@@ -761,6 +886,7 @@ function addLanc({valor,desc,cat,conta,parcelas,data,tipo,obs,wallet,invest,quan
   if(invest && ehInvTipo(tipo)){ const iv = acharConta(invest); if(iv && ehInvConta(S.contas.find(c=>c.id===iv))) l.invest = iv; }
   if(wallet){ l.pend=true; l.criado=Date.now(); l.quando=quando||l.criado; }
   obs = (obs||'').trim(); if(obs) l.obs = obs;
+  const tags = parseEtqs(etq); if(tags.length) l.tags = tags;
   S.lancamentos.push(l);
   if(parcelas>1 && tipo==='gasto'){
     const pv = Math.round(valor/parcelas*100)/100;
@@ -863,7 +989,7 @@ function parseOFX(texto){
 // recebe os itens já com valor > 0 = saída e monta a prévia. semSinal: o print não mostrava + ou −, então a regra de texto decide.
 function montarPrevia(brutos, contaId, origem, saldo, extra){
   const conta = S.contas.find(c=>c.id===contaId), tipoConta = conta && conta.tipo;
-  const chaves = new Set(S.lancamentos.filter(l=>!l.pend).map(chaveDup));
+  const chaves = new Set(S.lancamentos.filter(l=>!l.pend).flatMap(l=>l.dupKey? [chaveDup(l), l.dupKey] : [chaveDup(l)]));
   const pendUsados = new Set();
   const itens = brutos.map(b=>{
     const mov = classificarMov(b.desc, tipoConta);
@@ -1094,8 +1220,21 @@ function viewPrevia(){
   <button class="btn" id="btnConfirmarImport">Importar ${sel.length} lançamento(s)</button>
   <button class="btn sec" id="btnCancelarImport">Cancelar</button>`;
 }
+// nova parcela de uma compra que já foi dividida antes: divide do mesmo jeito
+function replicarDivisao(l){
+  const y = (l.parc||'').split('/')[1]; if(!y) return false;
+  const k = x => semAcento(x.desc).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);
+  const m = S.lancamentos.filter(x=>x.valorOrig && x.id!==l.id && x.conta===l.conta && Math.abs(x.valorOrig-l.valor)<0.02 && k(x)===k(l) && (x.parc||'').split('/')[1]===y)
+    .sort((a,b)=>b.data.localeCompare(a.data))[0];
+  if(!m) return false;
+  const partes = S.lancamentos.filter(p=>p.parteDe===m.id); if(!partes.length) return false;
+  const dupKey = chaveDup(l), soma = partes.reduce((a,p)=>a+p.valor,0);
+  partes.forEach(p=>{ const nl = {id:uid(), data:l.data, desc:l.desc, valor:p.valor, cat:p.cat, conta:l.conta, parc:l.parc, parteDe:l.id, dupKey}; if(p.obs) nl.obs=p.obs; if(p.tags) nl.tags=[...p.tags]; S.lancamentos.push(nl); });
+  Object.assign(l, {valorOrig:l.valor, valor:Math.round((l.valor-soma)*100)/100, cat:m.cat, dupKey}); if(m.obs) l.obs=m.obs; if(m.tags) l.tags=[...m.tags];
+  return true;
+}
 function confirmarImport(){
-  const I = importacao; let n = 0, conf = 0;
+  const I = importacao; let n = 0, conf = 0, div = 0;
   I.itens.filter(x=>x.ok).forEach(x=>{
     const l = {id:uid(), data:x.data, desc:x.desc, valor:Math.abs(num(x.valor)), cat:x.cat, conta:I.conta, parc:x.parc};
     if(x.tipo && x.tipo!=='gasto') l.tipo=x.tipo;
@@ -1104,7 +1243,7 @@ function confirmarImport(){
     if(x.obs && x.obs.trim()) l.obs = x.obs.trim();
     if(x.catOrig && x.catOrig!==x.cat) aprender(x.desc, x.cat);
     if(l.valor>0){
-      S.lancamentos.push(l); n++;
+      S.lancamentos.push(l); n++; if(replicarDivisao(l)) div++;
       if(x.pendId){ S.lancamentos = S.lancamentos.filter(p=>p.id!==x.pendId); conf++; }   // o lançamento da Wallet vira o da fatura
     }
   });
@@ -1112,7 +1251,7 @@ function confirmarImport(){
     const c = S.contas.find(c=>c.id===I.conta); if(c){ c.saldo = I.saldo.valor; c.saldoData = I.saldo.data||hojeISO; }
   }
   localSet('ultimaImport', I.conta);
-  importacao = null; save(); toast(`${n} lançamento(s) importado(s)${conf? ` · ${conf} da Wallet confirmado(s)`:''}`);
+  importacao = null; save(); toast(`${n} lançamento(s) importado(s)${conf? ` · ${conf} da Wallet confirmado(s)`:''}${div? ` · ${div} dividido(s) como na parcela anterior`:''}`);
 }
 
 /* ---------- A receber ---------- */
@@ -1222,6 +1361,36 @@ function extraConta(c){
   if(c.tipo==='conta') return campo('saldo','Saldo atual','0,00') + `<div><label>Nome na Wallet (débito)</label><input data-c="wallet" data-id="${esc(c.id)}" value="${esc(c.wallet||'')}" placeholder="opcional"></div>`;
   return '';
 }
+/* ---------- Lembretes no calendário (.ics) ---------- */
+function gerarICS(){
+  const pad = n=>String(n).padStart(2,'0'), agora = new Date();
+  const stamp = agora.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const txt = x => String(x).replace(/([,;\\])/g,'\\$1').replace(/\n/g,'\\n');
+  const prox = dia => { const d=new Date(agora.getFullYear(), agora.getMonth(), Math.min(dia,28)); if(d < new Date(agora.getFullYear(),agora.getMonth(),agora.getDate())) d.setMonth(d.getMonth()+1); return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}`; };
+  const ev = [];
+  const evento = (uid, data, titulo, desc, rrule) => ev.push(['BEGIN:VEVENT', `UID:${uid}@minhas-financas`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${data}`, `SUMMARY:${txt(titulo)}`, desc? `DESCRIPTION:${txt(desc)}`:'', rrule||'',
+    'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${txt(titulo)}`,'TRIGGER:-PT15H','END:VALARM','END:VEVENT'].filter(Boolean).join('\r\n'));
+  const mensal = dia => `RRULE:FREQ=MONTHLY;BYMONTHDAY=${dia>28? -1 : dia}`;
+  S.contas.filter(c=>c.tipo==='cartao' && parseInt(c.vencimento)).forEach(c=>{ const v=parseInt(c.vencimento);
+    evento(`fatura-${c.id}`, prox(v), `Vence a fatura ${c.nome}`, 'Minhas Finanças: confira o valor e importe a fatura.', mensal(v)); });
+  S.fixos.filter(f=>parseInt(f.dia) && !S.contas.some(c=>c.id===f.conta && c.tipo==='cartao')).forEach(f=>{ const dd=parseInt(f.dia);
+    evento(`fixo-${f.id}`, prox(dd), `Pagar ${f.desc}${f.valor? ' ('+brl(+f.valor)+')':''}`, `Gasto fixo · ${contaNome(f.conta)}`, mensal(dd)); });
+  S.receber.forEach(r=>r.parcelas.forEach((p,i)=>{ if(p.pago || p.mes<mesAtual) return;
+    evento(`receber-${r.id}-${i}`, p.mes.replace('-','')+'05', `Cobrar ${r.pessoa}: ${brl(p.valor)}`, r.desc, ''); }));
+  S.metas.filter(m=>m.prazo && m.guardado<m.alvo).forEach(m=>{ const d=String(m.prazo).replace(/-/g,''); if(/^\d{8}$/.test(d))
+    evento(`meta-${m.id}`, d, `Prazo da meta ${m.nome}`, `Alvo ${brl(m.alvo)}`, ''); else if(/^\d{6}$/.test(d)) evento(`meta-${m.id}`, d+'01', `Prazo da meta ${m.nome}`, `Alvo ${brl(m.alvo)}`, ''); });
+  return {n: ev.length, texto: ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Minhas Financas//PT-BR','CALSCALE:GREGORIAN','X-WR-CALNAME:Minhas Finanças', ...ev, 'END:VCALENDAR'].join('\r\n')};
+}
+async function baixarICS(){
+  const {n, texto} = gerarICS(); if(!n){ toast('Nada para lembrar: informe vencimentos dos cartões ou o dia dos gastos fixos'); return; }
+  const nome = 'lembretes-financas.ics', blob = new Blob([texto], {type:'text/calendar'});
+  try{
+    const file = new File([blob], nome, {type:'text/calendar'});
+    if(navigator.canShare && navigator.canShare({files:[file]})) await navigator.share({files:[file]});
+    else { const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=nome; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+    toast(`${n} lembrete(s) gerado(s)`);
+  }catch(err){ if(err && err.name==='AbortError') return; toast('Não consegui gerar o arquivo'); }
+}
 function viewAjustes(){
   const base = location.origin + location.pathname;
   return `
@@ -1266,6 +1435,10 @@ function viewAjustes(){
   <div class="card"><b>Teto de gasto por categoria</b>
     <div class="small muted" style="margin-top:4px">Deixe 0 para não acompanhar a categoria.</div>
     ${S.categorias.filter(c=>!NAO_GASTO.has(c.id)).map(c=>`<div class="row" style="margin-top:8px"><span>${esc(c.nome)}</span><input style="width:120px;text-align:right" inputmode="decimal" data-teto="${c.id}" value="${c.teto||''}" placeholder="0"></div>`).join('')}
+  </div>
+  <div class="card"><b>Lembretes no calendário</b>
+    <div class="small muted" style="margin-top:4px">Gera um arquivo de calendário com o vencimento das faturas, o dia dos gastos fixos pagos em conta, as cobranças do A receber e o prazo das metas. Abra o arquivo no iPhone e toque em <b>Adicionar Todos</b>: o Calendário avisa um dia antes. Se mudar algo, gere de novo (apague os eventos antigos antes, para não duplicar).</div>
+    <button class="btn sec" id="btnICS">Gerar lembretes (.ics)</button>
   </div>
   <div class="card"><b>Backup</b>
     <div class="small muted">Os dados ficam só neste aparelho. Faça um backup toda semana (salve no iCloud Drive ou nas Notas).${localGet('ultimoBackup')? ' Último: '+localGet('ultimoBackup').split('-').reverse().join('/')+'.':''}</div>
@@ -1331,6 +1504,16 @@ function viewAjuda(){
     <li>Transferência entre contas suas e pagamento de fatura não contam (o gasto já está na fatura do cartão).</li>
     <li>Quando você troca a categoria de um lançamento, o app lembra para os próximos com a mesma descrição.</li>
   </ul>
+  <h3>Novidades da Beta 0.5</h3>
+  <ul>
+    <li><b>Dividir um lançamento</b> em partes, cada uma com valor, categoria e observação (✎ → Dividir em partes). Em compras parceladas, as próximas parcelas importadas já chegam divididas do mesmo jeito, e as parcelas previstas também.</li>
+    <li><b>Etiquetas de evento</b> (ex.: #natal, #praia) no lançamento manual, na edição e no Atalho (parâmetro e). No Mês, a seção Eventos soma tudo por etiqueta, com teto próprio.</li>
+    <li><b>Aviso de teto</b> ao lançar: avisa quando a categoria ou o evento passa de 80% do teto, contando o previsto.</li>
+    <li><b>Lembretes no calendário</b> (Ajustes): arquivo .ics com vencimento das faturas, gastos fixos pagos em conta, cobranças do A receber e prazos das metas.</li>
+    <li><b>Melhor dia de compra</b> de cada cartão, na Carteira.</li>
+    <li><b>Lançar mais rápido</b> autocompletar da descrição (preenche categoria e conta), botões para repetir lançamentos recentes e Desfazer depois de apagar ou descartar.</li>
+    <li><b>Atenção às cobranças</b> no Mês: avisa quando um gasto fixo vem com outro valor e quando aparece uma nova cobrança mensal.</li>
+  </ul>
   <h3>Novidades da Beta 0.4</h3>
   <ul>
     <li><b>Gastos fixos</b> (Ajustes): contas e assinaturas de todo mês, com o botão <b>Sugerir pelos lançamentos</b>.</li>
@@ -1381,7 +1564,7 @@ document.getElementById('app').addEventListener('input', e=>{ if(e.target.id==='
 // lembra se a seção A receber está aberta (o evento toggle não sobe na árvore, por isso a captura)
 document.getElementById('app').addEventListener('toggle', e=>{ if(e.target.id==='secReceber') receberAberto = e.target.open; }, true);
 document.getElementById('app').addEventListener('click', async e=>{
-  const t = e.target.closest('[data-mes],[data-mesabs],[data-go],[data-edit-l],[data-del-l],[data-del-r],[data-del-m],[data-del-c],[data-del-fx],[data-pg],[data-cobrar],[data-meta-add],[data-meta-sub],[data-plano],[data-modo],[data-tipo],[data-pend-ok],[data-pend-x],[data-pend-dup],[data-saldo],[data-inv-op],[data-valor-atual],button[id]');
+  const t = e.target.closest('[data-mes],[data-mesabs],[data-go],[data-edit-l],[data-del-l],[data-del-r],[data-del-m],[data-del-c],[data-del-fx],[data-repetir],[data-fx-upd],[data-fx-ok],[data-fx-add],[data-fx-ign],[data-pg],[data-cobrar],[data-meta-add],[data-meta-sub],[data-plano],[data-modo],[data-tipo],[data-pend-ok],[data-pend-x],[data-pend-dup],[data-saldo],[data-inv-op],[data-valor-atual],button[id]');
   if(!t) return;
   const d = t.dataset;
   if(d.mes){ mesSel = addMes(mesSel, +d.mes); render(); }
@@ -1393,12 +1576,21 @@ document.getElementById('app').addEventListener('click', async e=>{
       const lb=document.getElementById('fContaLbl'); if(lb) lb.textContent = d.tipo==='investimento'?'Saiu de':d.tipo==='resgate'?'Voltou para':d.tipo==='entrada'?'Entrou em':'Pago com';
       if(d.tipo==='entrada') fc.value='renda'; else if(d.tipo==='investimento'||d.tipo==='resgate') fc.value='investimento'; else if(fc.value==='renda'||fc.value==='investimento') fc.value='outros'; }
   else if(d.delFx!==undefined){ const f=S.fixos[+d.delFx]; if(f && await confirmar('Remover gasto fixo?', `${f.desc} · ${brl(+f.valor||0)}`,'Remover')){ S.fixos.splice(+d.delFx,1); save(); render(); } }
+  else if(d.repetir){ const l=S.lancamentos.find(x=>x.id===d.repetir); if(!l) return;
+    const set=(id,v)=>{ const el=document.getElementById(id); if(el) el.value=v; };
+    set('fValor', l.valor.toFixed(2).replace('.',',')); set('fDesc', l.desc); set('fObs', l.obs||''); set('fCat', l.cat); set('fConta', l.conta); set('fEtq', (l.tags||[]).join(', ')); set('fData', hojeISO);
+    document.getElementById('fValor')?.focus(); toast('Confira o valor e toque em Salvar'); }
+  else if(d.fxUpd||d.fxOk){ const [i,lid]=(d.fxUpd||d.fxOk).split('|'); const f=S.fixos[+i]; const l=S.lancamentos.find(x=>x.id===lid); if(!f) return;
+    if(d.fxUpd && l) f.valor = l.valor; f.avisado = lid; save(); render(); toast(d.fxUpd? 'Valor do gasto fixo atualizado' : 'Mantido'); }
+  else if(d.fxAdd){ const n = detectarFixos().find(x=>chaveIgn(x)===d.fxAdd); if(n){ S.fixos.push(n); save(); render(); toast('Virou gasto fixo (ajuste em Ajustes, se quiser)'); } }
+  else if(d.fxIgn){ S.fixosIgnorados = [...new Set([...(S.fixosIgnorados||[]), d.fxIgn])]; save(); render(); toast('Não vou mais avisar sobre esta'); }
+  else if(t.id==='btnICS'){ baixarICS(); }
   else if(t.id==='btnAddFixo'){ S.fixos.push({id:uid(), desc:'Novo gasto fixo', valor:0, cat:'fixas', conta:(S.contas.find(c=>c.tipo==='conta')||S.contas[0]||{}).id||'', dia:'', busca:''}); save(); render(); }
   else if(t.id==='btnSugerirFixos'){ const n = sugerirFixos(); render(); toast(n? `${n} gasto${n>1?'s':''} fixo${n>1?'s':''} sugerido${n>1?'s':''}: confira e ajuste` : 'Nenhum gasto novo que se repete nos últimos meses'); }
   else if(d.editL){ editarLanc(d.editL); }
-  else if(d.delL){ const l=S.lancamentos.find(x=>x.id===d.delL); if(l && await confirmar('Apagar lançamento?', `${l.obs||l.desc} · ${brl(l.valor)}`)){ S.lancamentos=S.lancamentos.filter(x=>x.id!==d.delL); save(); render(); } }
+  else if(d.delL){ apagarComDesfazer(d.delL, 'Apagado'); }
   else if(d.pendOk){ const l=S.lancamentos.find(x=>x.id===d.pendOk); if(l){ delete l.pend; delete l.tentativas; save(); render(); toast('Confirmado'); } }
-  else if(d.pendX){ const l=S.lancamentos.find(x=>x.id===d.pendX); if(l && await confirmar('Descartar?', `${l.desc} · ${brl(l.valor)}\nUse quando o pagamento foi recusado ou cancelado.`,'Descartar')){ S.lancamentos=S.lancamentos.filter(x=>x.id!==d.pendX); save(); render(); } }
+  else if(d.pendX){ apagarComDesfazer(d.pendX, 'Descartado'); }
   else if(d.pendDup){ const l=S.lancamentos.find(x=>x.id===d.pendDup); if(l){ const n=l.tentativas||1; delete l.tentativas;
       for(let i=1;i<n;i++) S.lancamentos.push({...l, id:uid()}); save(); render(); toast(`${n} compras mantidas`); } }
   else if(d.invOp){ const [op,id]=d.invOp.split(':'); const c=S.contas.find(x=>x.id===id); if(!c) return;
@@ -1429,8 +1621,8 @@ document.getElementById('app').addEventListener('click', async e=>{
   else if(d.plano){ planoAberto = planoAberto===d.plano?null:d.plano; render(); }
   else if(t.id==='btnSalvar'){
     const tipo = document.querySelector('#tipoSeg .on')?.dataset.tipo || 'gasto';
-    const ok = addLanc({valor:val('fValor'), desc:val('fDesc'), obs:val('fObs'), cat:val('fCat'), conta:val('fConta'), parcelas:val('fParc'), data:val('fData'), tipo, invest:val('fInvest')});
-    if(ok){ localSet('ultimaConta', val('fConta')); toast('Salvo'); mesSel=val('fData').slice(0,7); go('mes'); }
+    const ok = addLanc({valor:val('fValor'), desc:val('fDesc'), obs:val('fObs'), cat:val('fCat'), conta:val('fConta'), parcelas:val('fParc'), data:val('fData'), tipo, invest:val('fInvest'), etq:val('fEtq')});
+    if(ok){ const nl=S.lancamentos[S.lancamentos.length-1]; nl.criado=nl.criado||Date.now(); save(); localSet('ultimaConta', val('fConta')); mesSel=val('fData').slice(0,7); go('mes'); const av=avisoTeto(nl); toast('Salvo'+(av? ' · '+av : '')); }
   }
   else if(t.id==='btnWallet'){ document.getElementById('fileWallet').click(); }
   else if(t.id==='btnEscolherArquivo'){ if(!val('iConta')){ toast('Cadastre um cartão ou conta em Ajustes'); return; } document.getElementById('fileExtrato').click(); }
@@ -1479,6 +1671,8 @@ document.getElementById('app').addEventListener('click', async e=>{
 document.getElementById('app').addEventListener('change', e=>{
   const el = e.target, d = el.dataset;
   if(el.id==='buscaConta'){ filtrarLista(); return; }
+  if(el.id==='fDesc'){ const l = S.lancamentos.slice().sort((a,b)=>b.data.localeCompare(a.data)).find(x=>x.desc===el.value); if(l){ const fc=document.getElementById('fCat'), fk=document.getElementById('fConta'); if(fc && S.categorias.some(c=>c.id===l.cat)) fc.value=l.cat; if(fk && S.contas.some(c=>c.id===l.conta)) fk.value=l.conta; } return; }
+  if(d.etqTeto!==undefined){ S.etiquetas = S.etiquetas||{}; const v=num(el.value); if(v>0) S.etiquetas[d.etqTeto]={...(S.etiquetas[d.etqTeto]||{}), teto:v}; else if(S.etiquetas[d.etqTeto]) delete S.etiquetas[d.etqTeto].teto; save(); render(); toast('Salvo'); return; }
   if(el.id==='pvConta' && importacao){ const ok = importacao.itens.map(x=>x.ok); importacao.refazer(el.value); render(); return; }
   if(d.c){ const c=S.contas.find(x=>x.id===d.id); if(!c) return;
     if(d.c==='nome') c.nome = el.value.trim()||c.nome;
@@ -1519,8 +1713,8 @@ document.getElementById('fileExtrato').addEventListener('change', async e=>{
 });
 document.getElementById('fileWallet').addEventListener('change', async e=>{
   const f=e.target.files[0]; if(!f) return;
-  try{ const r = importarWallet(await lerTexto(f)); render();
-    toast(r.novas||r.rep? `${r.novas} compra${r.novas===1?'':'s'} nova${r.novas===1?'':'s'} da Wallet${r.rep?` · ${r.rep} repetida${r.rep===1?'':'s'} juntada${r.rep===1?'':'s'}`:''}${r.ruins?` · ${r.ruins} linha${r.ruins===1?'':'s'} não lida${r.ruins===1?'':'s'}`:''}` : (r.ruins? 'Não reconheci as linhas do arquivo' : 'Nenhuma compra nova'));
+  try{ const antes = S.lancamentos.length; const r = importarWallet(await lerTexto(f)); render(); const av = [...new Set(S.lancamentos.slice(antes).map(avisoTeto).filter(Boolean))].join(' · ');
+    toast(r.novas||r.rep? `${av? av+' · ':''}${r.novas} compra${r.novas===1?'':'s'} nova${r.novas===1?'':'s'} da Wallet${r.rep?` · ${r.rep} repetida${r.rep===1?'':'s'} juntada${r.rep===1?'':'s'}`:''}${r.ruins?` · ${r.ruins} linha${r.ruins===1?'':'s'} não lida${r.ruins===1?'':'s'}`:''}` : (r.ruins? 'Não reconheci as linhas do arquivo' : 'Nenhuma compra nova'));
   }catch(err){ toast('Não consegui ler o arquivo'); }
   e.target.value='';
 });
@@ -1544,9 +1738,9 @@ document.getElementById('filePrints').addEventListener('change', async e=>{
   }
   else if(q.has('add')){
     const w = q.get('w')==='1';
-    const r = addLanc({valor:q.get('v'), desc:q.get('d'), obs:q.get('o'), cat:(q.get('c')||'').toLowerCase(), conta:(q.get('p')||''), parcelas:q.get('n')||1, data:q.get('dt'), tipo:(q.get('t')||'gasto').toLowerCase(), wallet:w, invest:q.get('i')||''});
+    const r = addLanc({valor:q.get('v'), desc:q.get('d'), obs:q.get('o'), cat:(q.get('c')||'').toLowerCase(), conta:(q.get('p')||''), parcelas:q.get('n')||1, data:q.get('dt'), tipo:(q.get('t')||'gasto').toLowerCase(), wallet:w, invest:q.get('i')||'', etq:q.get('e')||''});
     if(r==='repetido') setTimeout(()=>toast('Mesma compra de novo em poucos minutos: mantive uma só (confira em A confirmar)'),100);
-    else if(r) setTimeout(()=>toast(`Salvo${w?' (a confirmar)':''}: ${brl(num(q.get('v')))}`),100);
+    else if(r){ const av=avisoTeto(S.lancamentos[S.lancamentos.length-1]); setTimeout(()=>toast(`Salvo${w?' (a confirmar)':''}: ${brl(num(q.get('v')))}${av? ' · '+av:''}`),100); }
     try{ history.replaceState(null,'',location.pathname); }catch(e){}
   }
 })();

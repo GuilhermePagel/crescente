@@ -176,6 +176,7 @@ ENDEREÇO?add=1&v=VALOR&d=DESCRIÇÃO&c=CATEGORIA&p=CONTA&o=OBSERVAÇÃO
 | `t` | não | `gasto` (padrão), `entrada`, `investimento` ou `resgate` | `t=entrada` |
 | `i` | não | Código do investimento (com `t=investimento` ou `t=resgate`) | `i=binance` |
 | `n` | não | Número de parcelas | `n=3` |
+| `e` | não | Etiqueta de evento (várias separadas por vírgula) | `e=natal` |
 | `dt` | não | Data no formato AAAA-MM-DD (padrão: hoje) | `dt=2026-12-05` |
 | `w=1` | não | Veio da automação da Wallet (entra "a confirmar") | `w=1` |
 

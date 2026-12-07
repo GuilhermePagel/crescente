@@ -1,6 +1,6 @@
 # Minhas Finanças
 
-**Versão atual: Beta 0.4** · [Histórico de versões](#histórico-de-versões) · [Guia dos Atalhos do iPhone](ATALHOS.md)
+**Versão atual: Beta 0.5** · [Histórico de versões](#histórico-de-versões) · [Guia dos Atalhos do iPhone](ATALHOS.md)
 
 Controle financeiro pessoal que roda no navegador do celular, feito para iPhone mas compatível com qualquer navegador moderno. É um único arquivo HTML, sem servidor, sem cadastro e sem anúncios.
 
@@ -207,6 +207,16 @@ Os códigos de categorias, cartões, contas e investimentos aparecem no app em *
 ---
 
 ## Histórico de versões
+
+### Beta 0.5 — 2026-12-07
+**Novo**
+- **Dividir um lançamento** em partes, cada uma com valor, categoria e observação (✎ → Dividir em partes). Em compras parceladas, as próximas parcelas importadas já chegam divididas do mesmo jeito, e as parcelas previstas também.
+- **Etiquetas de evento** (ex.: #natal, #praia) no lançamento manual, na edição e no Atalho (parâmetro e). No Mês, a seção Eventos soma tudo por etiqueta, com teto próprio.
+- **Aviso de teto** ao lançar: avisa quando a categoria ou o evento passa de 80% do teto, contando o previsto.
+- **Lembretes no calendário** (Ajustes): arquivo .ics com vencimento das faturas, gastos fixos pagos em conta, cobranças do A receber e prazos das metas.
+- **Melhor dia de compra** de cada cartão, na Carteira.
+- **Lançar mais rápido** autocompletar da descrição (preenche categoria e conta), botões para repetir lançamentos recentes e Desfazer depois de apagar ou descartar.
+- **Atenção às cobranças** no Mês: avisa quando um gasto fixo vem com outro valor e quando aparece uma nova cobrança mensal.
 
 ### Beta 0.4 — 2026-12-07
 **Novo**
