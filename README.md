@@ -1,6 +1,6 @@
 # Minhas Finanças
 
-**Versão atual: Beta 0.3** · [Histórico de versões](#histórico-de-versões) · [Guia dos Atalhos do iPhone](ATALHOS.md)
+**Versão atual: Beta 0.4** · [Histórico de versões](#histórico-de-versões) · [Guia dos Atalhos do iPhone](ATALHOS.md)
 
 Controle financeiro pessoal que roda no navegador do celular, feito para iPhone mas compatível com qualquer navegador moderno. É um único arquivo HTML, sem servidor, sem cadastro e sem anúncios.
 
@@ -207,6 +207,14 @@ Os códigos de categorias, cartões, contas e investimentos aparecem no app em *
 ---
 
 ## Histórico de versões
+
+### Beta 0.4 — 2026-12-07
+**Novo**
+- **Gastos fixos (todo mês)** em Ajustes: contas e assinaturas que se repetem, com botão **Sugerir pelos lançamentos** (encontra o que se repetiu nos últimos meses).
+- **Previstos**: do mês atual em diante, gastos fixos e **parcelas a vencer** aparecem como previstos, mês a mês. Quando o lançamento real chega (fatura, extrato ou Wallet), ele substitui o previsto.
+- **Categorias clicáveis** no Mês: toque para ver os lançamentos e os previstos de cada categoria.
+- Gráfico **Gasto por mês** com 3 meses anteriores e 2 seguintes, mostrando o previsto (listrado) sobre o gasto real.
+- **Caixa de entrada da Wallet**: a automação grava as compras em `Wallet.txt` (funciona com o app em tela cheia) e o botão **Buscar compras da Wallet** importa só as novas. Também aceita `?wallet=` (valor, estabelecimento e cartão, um por linha).
 
 ### Beta 0.3 — 2026-11-27
 **Novo**
