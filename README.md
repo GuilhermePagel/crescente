@@ -1,6 +1,6 @@
 # Minhas Finanças
 
-**Versão atual: Beta 0.5** · [Histórico de versões](#histórico-de-versões) · [Guia dos Atalhos do iPhone](ATALHOS.md)
+**Versão atual: Beta 0.7** · [Histórico de versões](#histórico-de-versões) · [Guia dos Atalhos do iPhone](ATALHOS.md)
 
 Controle financeiro pessoal que roda no navegador do celular, feito para iPhone mas compatível com qualquer navegador moderno. É um único arquivo HTML, sem servidor, sem cadastro e sem anúncios.
 
@@ -207,6 +207,23 @@ Os códigos de categorias, cartões, contas e investimentos aparecem no app em *
 ---
 
 ## Histórico de versões
+
+### Beta 0.7 — 2026-12-08
+**Novo**
+- **Bloqueio com PIN** (Ajustes → Bloqueio do app): o app pede um PIN de 4 a 6 números ao abrir e quando você volta a ele depois de um tempo (sempre, 1, 5 ou 15 minutos). Dá para ativar o Face ID ou o Touch ID. Enquanto o app está em segundo plano, o conteúdo fica escondido.
+- **Backup com senha**: ao exportar ou copiar o backup, você pode pôr uma senha. O arquivo sai criptografado (AES-256) e só abre com ela. A importação pede a senha sozinha.
+- **Lembrete de backup** mais visível: aparece no topo do Mês, fica vermelho quando está muito atrasado, e você escolhe o intervalo (3, 7, 14 ou 30 dias).
+- **Patrimônio ao longo do tempo** (Carteira): gráfico do líquido estimado mês a mês. Os meses anteriores são estimados pelos lançamentos; daqui para a frente o app registra o valor de cada mês.
+- **Modo demonstração** (Ajustes ou tela inicial vazia): abre o app com dados fictícios, sem tocar nos seus dados. Bom para conhecer as telas ou mostrar a alguém.
+- **Desafios** (Metas): 52 semanas (pode somar numa meta), semana sem delivery (conferida pelos lançamentos) e gastar menos este mês em relação à média.
+
+### Beta 0.6 — 2026-12-07
+**Novo**
+- **Pessoas e dependentes** (Ajustes → Pessoas): cadastre cônjuge, filhos ou pais, com limite ou mesada e, se quiser, o cartão ou a conta de cada um. Cada lançamento pode ser seu, da Casa ou de uma pessoa (campo “Para quem”). No Mês: filtro por pessoa e cartão “Por pessoa” com gasto × limite.
+- **Lançamentos dos dependentes** o que for lançado no cartão vinculado a uma pessoa já vem atribuído a ela, também na importação de faturas. No Atalho, use o parâmetro pe; na Wallet, um 5º campo opcional com o nome da pessoa.
+- **Orçamento do mês** renda − gastos fixos − parcelas − tetos do dia a dia = sobra planejada, com botão para guardar a sobra numa meta (pague-se primeiro).
+- **Relatórios** no Mês: cada categoria × média dos 3 meses anteriores, onde mais gastou, gasto por cartão e por pessoa, e exportação em CSV (o mês ou tudo) para abrir no Excel ou Numbers.
+- **Fechamento do mês** no primeiro acesso do mês, um resumo do mês anterior (quanto gastou, quanto sobrou, onde passou do teto) com até 3 dicas.
 
 ### Beta 0.5 — 2026-12-07
 **Novo**

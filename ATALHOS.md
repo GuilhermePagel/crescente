@@ -107,6 +107,8 @@ A automação não abre nada: ela só grava a compra numa linha do arquivo `Wall
 | 2 | **Texto** | Uma linha só, com `|` entre as partes: **Data Atual** `|` **Valor** `|` **Comerciante** `|` **Cartão ou Passe** (as três últimas vêm de **Entrada do Atalho**) |
 | 3 | **Adicionar ao Arquivo de Texto** (busque por "Arquivo de Texto") | Entrada: o **Texto** · Arquivo: `Wallet.txt` na pasta **Atalhos** do iCloud Drive · **Criar Nova Linha**: ativado |
 
+**Dependentes:** se uma pessoa da família tem iPhone e cartão próprio, ela pode montar a mesma automação no aparelho dela, gravando num `Wallet.txt` de uma **pasta compartilhada do iCloud Drive**, e acrescentar um 5º campo com o nome dela: `… | Cartão ou Passe | Ana`. O nome precisa ser o mesmo cadastrado em **Ajustes → Pessoas**. Se o cartão dela já estiver vinculado à pessoa, nem precisa do 5º campo.
+
 No app: aba **Mês** (ou **Lançar → Arquivo**) → **Buscar compras da Wallet** → iCloud Drive → **Atalhos** → `Wallet.txt`. Só as compras novas entram; pode deixar o arquivo crescer, ou apagá-lo de vez em quando.
 
 **Forma B: abrir o app na hora (só com "Abrir como app web" desativado)**
@@ -177,6 +179,7 @@ ENDEREÇO?add=1&v=VALOR&d=DESCRIÇÃO&c=CATEGORIA&p=CONTA&o=OBSERVAÇÃO
 | `i` | não | Código do investimento (com `t=investimento` ou `t=resgate`) | `i=binance` |
 | `n` | não | Número de parcelas | `n=3` |
 | `e` | não | Etiqueta de evento (várias separadas por vírgula) | `e=natal` |
+| `pe` | não | Para quem é o gasto: nome de uma pessoa cadastrada em Ajustes → Pessoas, ou `casa` | `pe=ana` |
 | `dt` | não | Data no formato AAAA-MM-DD (padrão: hoje) | `dt=2026-12-05` |
 | `w=1` | não | Veio da automação da Wallet (entra "a confirmar") | `w=1` |
 
