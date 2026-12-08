@@ -57,7 +57,7 @@ Pergunta o valor, a descrição, a categoria e o cartão, e salva o gasto no app
 | 1 | **Pedir Entrada** | Tipo: **Número** · Pergunta: `Valor` |
 | 2 | **Pedir Entrada** | Tipo: **Texto** · Pergunta: `Descrição` |
 | 3 | **Codificar URL** | Entrada: a **Entrada Fornecida** do passo 2 |
-| 4 | **Escolher do Menu** | Pergunta: `Categoria`. Crie uma opção para cada categoria que você usa e escreva o **código** como nome (ex.: `restaurante`, `mercado`, `combustivel`, `saude`, `lazer`, `compras`, `outros`) |
+| 4 | **Escolher do Menu** | Pergunta: `Categoria`. Crie uma opção para cada categoria que você usa e escreva o **código** como nome (ex.: `restaurante`, `delivery`, `mercado`, `combustivel`, `saude`, `lazer`, `compras`, `outros`) |
 | 5 | **Escolher do Menu** | Pergunta: `Cartão ou conta`. Uma opção para cada **código** de cartão/conta (ex.: `nubankcredito`, `c6`, `va`) |
 | 6 | **URL** | Veja o texto abaixo |
 | 7 | **Abrir URLs** | Entrada: o **URL** do passo 6 |
@@ -173,6 +173,7 @@ ENDEREÇO?add=1&v=VALOR&d=DESCRIÇÃO&c=CATEGORIA&p=CONTA&o=OBSERVAÇÃO
 | `v` | sim | Valor (aceita `32,50`, `32.50` ou `R$ 32,50`) | `v=32,50` |
 | `d` | não | Descrição | `d=Almoço` |
 | `c` | não | Código da categoria. Sem ele, o app escolhe pela descrição | `c=restaurante` |
+| `sc` | não | Subcategoria de `restaurante` ou `delivery`: `almoco`, `jantar` ou `lanche` (só delivery). Sem ele, o app sugere pela hora | `sc=almoco` |
 | `p` | não | Código ou nome do cartão/conta | `p=nubankcredito` |
 | `o` | não | Observação: o que foi de fato | `o=Almoço%20com%20a%20equipe` |
 | `t` | não | `gasto` (padrão), `entrada`, `investimento` ou `resgate` | `t=entrada` |

@@ -1,6 +1,6 @@
 # Minhas Finanças
 
-**Versão atual: Beta 0.7** · [Histórico de versões](#histórico-de-versões) · [Guia dos Atalhos do iPhone](ATALHOS.md)
+**Versão atual: Beta 0.8** · [Histórico de versões](#histórico-de-versões) · [Guia dos Atalhos do iPhone](ATALHOS.md)
 
 Controle financeiro pessoal que roda no navegador do celular, feito para iPhone mas compatível com qualquer navegador moderno. É um único arquivo HTML, sem servidor, sem cadastro e sem anúncios.
 
@@ -207,6 +207,13 @@ Os códigos de categorias, cartões, contas e investimentos aparecem no app em *
 ---
 
 ## Histórico de versões
+
+### Beta 0.8 — 2026-12-08
+**Novo**
+- **Restaurante e Delivery separados** em duas categorias. Compras de iFood, Rappi, aiqfome, 99Food e parecidos vão sozinhas para Delivery. O teto antigo ficou em Restaurante: defina o de Delivery em Ajustes.
+- **Subcategorias** Almoço e Jantar (nas duas) e Lanche (só no Delivery). Aparecem ao lançar e ao editar. Nas compras da Wallet e nas lançadas no dia, o app sugere pela hora: até 15h almoço, das 15h às 18h lanche, depois jantar. No Atalho, use o parâmetro sc.
+- **Resumo por subcategoria** ao abrir Restaurante ou Delivery no Mês, com quanto foi em cada uma. A exportação em CSV ganhou a coluna subcategoria.
+- **Revisar lançamentos antigos**: em Restaurante, o botão Revisar lista o que parece delivery e move só o que você deixar marcado.
 
 ### Beta 0.7 — 2026-12-08
 **Novo**
